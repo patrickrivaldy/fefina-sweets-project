@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import Image from "next/image";
 import { supabase } from "@/config/supabase";
 import { formatRupiah, randomId } from "@/utils/format";
 import { compressImage, formatFileSize } from "@/utils/image";
@@ -142,7 +143,7 @@ export default function AddProductModal({ isOpen, onClose, onSubmit, submitting,
                 className="flex w-full items-center gap-3 rounded-xl bg-[#eff4ff] p-3.5 text-left hover:bg-slate-200"
               >
                 {preview ? (
-                  <img src={preview} alt="Preview" className="h-14 w-14 rounded-lg object-cover" />
+                  <Image src={preview} alt="Preview foto produk" width={56} height={56} unoptimized className="h-14 w-14 rounded-lg object-cover" />
                 ) : (
                   <span className="flex h-14 w-14 items-center justify-center rounded-lg bg-white text-slate-400 ring-1 ring-slate-200">
                     <ImagePlus size={22} />

@@ -105,8 +105,19 @@ export default function ProduksiPage() {
     const out = [];
     for (const r of resepSel) {
       const b = bahan.find((x) => x.id_bahan === r.id_bahan);
-      const butuh = Number(r.jumlah_terpakai) * jumlah;
-      if ((Number(b?.stok_bahan) || 0) < butuh) out.push(`${b?.nama_bahan || "Bahan"}: butuh ${butuh.toLocaleString("id-ID")}, ada ${(Number(b?.stok_bahan) || 0).toLocaleString("id-ID")}`);
+      const takaran = Number(r.jumlah_terpakai);
+      const stok = Number(b?.stok_bahan);
+      const stokTersedia = Number.isFinite(stok) ? stok : 0;
+
+      if (!Number.isFinite(takaran) || takaran <= 0) {
+        out.push(`${b?.nama_bahan || "Bahan"}: takaran resep tidak valid`);
+        continue;
+      }
+
+      const butuh = takaran * jumlah;
+      if (!b || stokTersedia < butuh) {
+        out.push(`${b?.nama_bahan || "Bahan"}: butuh ${butuh.toLocaleString("id-ID")}, ada ${stokTersedia.toLocaleString("id-ID")}`);
+      }
     }
     return out;
   };
@@ -167,9 +178,20 @@ export default function ProduksiPage() {
       saveHasilKuali(selId, h);
     } else {
       pcs = Number(prodForm.jumlah);
-      if (!pcs || pcs <= 0) return setErr("Jumlah produksi harus lebih dari 0.");
+      if (!Number.isFinite(pcs) || pcs <= 0) return setErr("Jumlah produksi harus lebih dari 0.");
       pcs = Math.round(pcs);
+      if (pcs <= 0) return setErr("Jumlah produksi minimal 1 pcs.");
     }
+
+    // Validasi wajib sebelum insert: jangan lanjutkan produksi jika resep tidak valid
+    // atau stok salah satu bahan baku tidak mencukupi.
+    const kekuranganBahan = cukup(pcs);
+    if (kekuranganBahan.length > 0) {
+      return setErr(
+        `Produksi dibatalkan. Periksa resep dan stok bahan baku: ${kekuranganBahan.join("; ")}`
+      );
+    }
+
     setBusy(true);
     try {
       // Trigger DB proses_produksi otomatis: kunci HPP + tambah stok/batch produk + potong bahan FIFO.
@@ -452,8 +474,8 @@ export default function ProduksiPage() {
                     <input type="number" min="1" value={prodForm.jumlah} onChange={(e) => setProdForm({ ...prodForm, jumlah: e.target.value })} disabled={busy} placeholder="20" autoFocus className="tnum h-12 w-full rounded-lg border border-slate-300 px-4 text-right text-base font-bold outline-none focus:border-emerald-700" /></div>
                 )}
                 {pcsEfektif > 0 && cukup(pcsEfektif).length > 0 && (
-                  <div className="rounded-lg bg-amber-50 p-3 text-xs text-amber-800 ring-1 ring-amber-200">
-                    <p className="font-bold">Stok bahan kurang (tetap bisa diproduksi, stok jadi minus):</p>
+                  <div className="rounded-lg bg-red-50 p-3 text-xs text-red-800 ring-1 ring-red-200" role="alert">
+                    <p className="font-bold">Produksi tidak dapat dilanjutkan. Resep atau stok bahan baku perlu diperiksa:</p>
                     <ul className="mt-1 list-disc pl-4">{cukup(pcsEfektif).map((t) => <li key={t}>{t}</li>)}</ul>
                   </div>
                 )}
@@ -469,7 +491,13 @@ export default function ProduksiPage() {
               </div>
               <div className="flex gap-2 border-t border-slate-100 p-4">
                 <button type="button" onClick={() => setShowProd(false)} disabled={busy} className="h-12 flex-1 rounded-lg bg-slate-100 text-sm font-bold text-slate-600">Batal</button>
-                <button type="submit" disabled={busy} className="h-12 flex-[2] rounded-lg bg-emerald-700 text-sm font-bold text-white hover:bg-emerald-800">{busy ? "Menyimpan…" : "Simpan Produksi"}</button>
+                <button
+                  type="submit"
+                  disabled={busy || (pcsEfektif > 0 && cukup(pcsEfektif).length > 0)}
+                  className="h-12 flex-[2] rounded-lg bg-emerald-700 text-sm font-bold text-white hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {busy ? "Menyimpan…" : "Simpan Produksi"}
+                </button>
               </div>
             </form>
           </aside>

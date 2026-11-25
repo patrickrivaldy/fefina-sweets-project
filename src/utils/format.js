@@ -9,7 +9,10 @@ export function formatRupiah(value) {
 export function formatTanggal(dateValue, withTime = false) {
   if (!dateValue) return "-";
   try {
-    return new Date(dateValue).toLocaleDateString("id-ID", {
+    const date = new Date(dateValue);
+    if (Number.isNaN(date.getTime())) return "-";
+    return date.toLocaleDateString("id-ID", {
+      timeZone: "Asia/Jakarta",
       day: "numeric",
       month: "short",
       year: "numeric",
@@ -25,11 +28,26 @@ export function formatTanggal(dateValue, withTime = false) {
 export function generateIdTransaksi() {
   const now = new Date();
   const pad = (n) => String(n).padStart(2, "0");
-  const date = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(
-    now.getDate()
-  )}`;
-  const rand = Math.floor(1000 + Math.random() * 9000);
-  return `TRX-${date}-${rand}`;
+  const date = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}`;
+  const time = `${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
+  let unique = "";
+
+  try {
+    if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+      unique = crypto.randomUUID().replace(/-/g, "").slice(0, 12).toUpperCase();
+    }
+  } catch {
+    // Gunakan fallback di bawah jika randomUUID tidak tersedia.
+  }
+
+  if (!unique) {
+    unique = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`
+      .replace(/[^a-z0-9]/gi, "")
+      .slice(-12)
+      .toUpperCase();
+  }
+
+  return `TRX-${date}-${time}-${unique}`;
 }
 
 export function randomId() {
@@ -109,13 +127,15 @@ export function pesanErrorDb(msg) {
 // Dipakai di samping input takaran/jumlah. Kembalikan "" bila tak perlu.
 export function formatKonversi(nilai, satuan) {
   const n = Number(nilai);
-  if (!n || n <= 0 || !satuan) return "";
+  if (!Number.isFinite(n) || n <= 0 || !satuan) return "";
   const s = String(satuan).trim().toLowerCase();
-  const f = (x) => x.toLocaleString("id-ID", { maximumFractionDigits: 3 });
-  if (s === "gram" || s === "g") return `= ${f(n / 1000)} kg`;
-  if (s === "kilogram" || s === "kg") return `= ${f(n * 1000)} gram`;
-  if (s === "ml") return `= ${f(n / 1000)} liter`;
-  if (s === "liter" || s === "l") return `= ${f(n * 1000)} ml`;
+  const f = (x, unit) => x < 0.0005
+    ? ""
+    : `= ${x.toLocaleString("id-ID", { maximumFractionDigits: 3 })} ${unit}`;
+  if (s === "gram" || s === "g") return f(n / 1000, "kg");
+  if (s === "kilogram" || s === "kg") return f(n * 1000, "gram");
+  if (s === "ml") return f(n / 1000, "liter");
+  if (s === "liter" || s === "l") return f(n * 1000, "ml");
   return "";
 }
 

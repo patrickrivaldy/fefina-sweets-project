@@ -39,16 +39,34 @@ export default function RegisterPage() {
       }
       const uid = data.user?.id;
       if (!uid) throw new Error("Akun gagal dibuat. Coba lagi.");
+      // Kolom password pada skema lama bersifat NOT NULL. Nilai acak ini hanya
+      // kompatibilitas data profil, bukan password login; autentikasi tetap di Supabase Auth.
+      const legacyPlaceholder = globalThis.crypto?.randomUUID?.();
+      if (!legacyPlaceholder) {
+        throw new Error("Browser tidak mendukung pembuatan ID aman. Perbarui browser lalu coba lagi.");
+      }
+
       const { error: pErr } = await supabase.from("pengguna").insert([{
-        nama_lengkap: nama, username, email,
-        auth_id: uid, role_akses: "Kasir", is_disetujui: false, is_deleted: false,
+        nama_lengkap: nama,
+        username,
+        email,
+        password: `legacy-${legacyPlaceholder}`,
+        auth_id: uid,
+        role_akses: "Kasir",
+        is_disetujui: false,
+        is_deleted: false,
       }]);
       if (pErr) {
-        if (/duplicate|unique|already exists/i.test(pErr.message))
-          throw new Error("Username sudah dipakai orang lain. Ganti username lalu coba lagi.");
-        if (/column|not-null|password|is_disetujui|email|policy|permission/i.test(pErr.message))
-          throw new Error("Database belum siap untuk pendaftaran. Minta admin menjalankan db-draft.md BAGIAN 8.");
-        throw new Error(pErr.message);
+        // Supabase Auth mungkin sudah membuat akun, tetapi profil belum tersimpan.
+        // Akhiri sesi lokal agar akun yang belum memiliki profil tidak masuk ke dashboard.
+        if (data.session) await supabase.auth.signOut({ scope: "local" });
+        if (/duplicate|unique|already exists/i.test(pErr.message || "")) {
+          throw new Error("Username sudah dipakai. Akun autentikasi mungkin sudah dibuat; hubungi Admin untuk menautkan akun tersebut.");
+        }
+        if (/column|not-null|password|is_disetujui|email|policy|permission/i.test(pErr.message || "")) {
+          throw new Error("Profil belum dapat disimpan karena struktur atau izin database belum mendukung pendaftaran mandiri. Akun autentikasi mungkin sudah dibuat. Jangan ulangi pendaftaran dengan email yang sama; hubungi Admin untuk menautkan akun.");
+        }
+        throw new Error("Akun autentikasi mungkin sudah dibuat, tetapi profil belum tersimpan. Jangan ulangi pendaftaran dengan email yang sama; hubungi Admin.");
       }
       setCekEmail(!data.session);
       setSukses(true);

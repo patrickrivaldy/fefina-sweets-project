@@ -3,10 +3,12 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/config/supabase";
+import { useRole } from "@/store/RoleContext";
 import { Store, Mail, LockKeyhole, Eye, EyeOff, ArrowRight, ShoppingCart, Wallet, ChartColumn } from "lucide-react";
 
 export default function LoginPage() {
   const router = useRouter();
+  const { refresh } = useRole();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [show, setShow] = useState(false);
@@ -16,15 +18,31 @@ export default function LoginPage() {
   const [lupaMsg, setLupaMsg] = useState("");
   const [lupaBusy, setLupaBusy] = useState(false);
 
-  // Sudah login → langsung masuk, jangan tampilkan form.
+  // Jika sesi masih aktif, verifikasi profil dan arahkan sesuai peran.
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => {
-      if (data?.session) {
-        router.replace("/");
+    let mounted = true;
+
+    const checkSession = async () => {
+      try {
+        const { data, error: sessionError } = await supabase.auth.getSession();
+        if (sessionError) throw sessionError;
+        if (!data?.session) return;
+
+        const access = await refresh();
+        if (!mounted) return;
+        const destination = access.status === "active" && access.role === "Kasir" ? "/kasir" : "/";
+        router.replace(destination);
         router.refresh();
+      } catch {
+        if (mounted) setError("Sesi belum dapat diverifikasi. Silakan coba masuk kembali.");
       }
-    });
-  }, [router]);
+    };
+
+    void checkSession();
+    return () => {
+      mounted = false;
+    };
+  }, [refresh, router]);
 
   const submit = async (e) => {
     e.preventDefault();
@@ -41,11 +59,28 @@ export default function LoginPage() {
         return;
       }
       if (!data?.session) {
-        setError("Login berhasil tapi sesi hilang. Coba lagi.");
+        setError("Login berhasil tetapi sesi tidak terbentuk. Silakan coba lagi.");
         setLoading(false);
         return;
       }
-      router.replace("/");
+
+      const access = await refresh();
+      if (access.status !== "active") {
+        await supabase.auth.signOut({ scope: "local" });
+        const accessMessages = {
+          unlinked: "Akun berhasil login, tetapi belum tertaut ke data staf. Hubungi Admin untuk menautkan Auth ID.",
+          pending_approval: "Akun belum disetujui Admin. Silakan hubungi Admin Fefina Sweets.",
+          invalid_role: "Peran akun belum valid. Hubungi Admin untuk memperbaiki pengaturan pengguna.",
+          error: access.error || "Profil akun belum dapat diverifikasi. Coba lagi beberapa saat.",
+          unauthenticated: "Sesi login tidak dapat diverifikasi. Silakan coba lagi.",
+        };
+        setError(accessMessages[access.status] || "Akun belum memiliki akses ke aplikasi.");
+        setLoading(false);
+        return;
+      }
+
+      const destination = access.role === "Kasir" ? "/kasir" : "/";
+      router.replace(destination);
       router.refresh();
     } catch {
       setError("Tidak bisa terhubung. Cek internet.");
@@ -141,13 +176,25 @@ export default function LoginPage() {
                           type="button"
                           disabled={lupaBusy}
                           onClick={async () => {
+                            const alamatEmail = email.trim();
+                            if (!alamatEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(alamatEmail)) {
+                              setLupaMsg("Masukkan alamat email yang valid terlebih dahulu.");
+                              return;
+                            }
+
                             setLupaBusy(true);
                             setLupaMsg("");
-                            const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
-                              redirectTo: `${window.location.origin}/login`,
-                            });
-                            setLupaMsg(error ? "Gagal: " + error.message : "Link reset terkirim. Cek inbox/spam.");
-                            setLupaBusy(false);
+                            try {
+                              const { error: resetError } = await supabase.auth.resetPasswordForEmail(alamatEmail, {
+                                redirectTo: `${window.location.origin}/login`,
+                              });
+                              if (resetError) throw resetError;
+                              setLupaMsg("Link reset terkirim. Periksa inbox atau folder spam.");
+                            } catch {
+                              setLupaMsg("Link reset gagal dikirim. Periksa email dan koneksi internet.");
+                            } finally {
+                              setLupaBusy(false);
+                            }
                           }}
                           className="h-10 flex-1 rounded-lg bg-emerald-700 text-xs font-bold text-white hover:bg-emerald-800 disabled:opacity-60"
                         >

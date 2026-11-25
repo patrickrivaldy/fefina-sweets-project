@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import Image from "next/image";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useCart } from "@/store/CartContext";
 import { supabase } from "@/config/supabase";
 import { formatRupiah, generateIdTransaksi } from "@/utils/format";
@@ -60,9 +61,11 @@ function QrisImage() {
     );
   }
   return (
-    <img
+    <Image
       src={PEMBAYARAN_INFO.qrisImage}
       alt="QRIS Fefina Sweets"
+      width={176}
+      height={176}
       onError={() => setHilang(true)}
       className="mx-auto mt-2 h-44 w-44 rounded-xl bg-white object-contain p-2 ring-1 ring-slate-200"
     />
@@ -89,6 +92,12 @@ export default function CartPanel({ onPaid }) {
   });
   const [showHolds, setShowHolds] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+
+  // Ref dikunci secara sinkron agar klik cepat tidak mengirim dua pembayaran
+  // sebelum React sempat merender ulang tombol dalam keadaan disabled.
+  const paymentLockRef = useRef(false);
+  // ID dan fingerprint dipertahankan saat hasil request belum dapat dipastikan.
+  const pendingPaymentRef = useRef(null);
 
   useEffect(() => {
     if (!mobileOpen) return undefined;
@@ -148,68 +157,252 @@ export default function CartPanel({ onPaid }) {
   };
 
   const bayar = async () => {
-    if (!cartItems.length || busy) return;
-    if (tunai && uangNum < total) {
-      setError(`Uang kurang ${formatRupiah(total - uangNum)}.`);
-      return;
-    }
+    if (!cartItems.length || paymentLockRef.current) return;
+
+    paymentLockRef.current = true;
     setBusy(true);
     setError("");
-    const id_transaksi = generateIdTransaksi();
+
+    const snapshot = cartItems.map((item) => ({
+      id_produk: item.id_produk,
+      nama_produk: item.nama_produk,
+      harga_jual: Number(item.harga_jual) || 0,
+      qty: Number(item.qty) || 0,
+    }));
+
+    const ids = snapshot.map((item) => item.id_produk);
+    const fingerprint = JSON.stringify({
+      items: [...snapshot]
+        .map(({ id_produk, qty }) => ({ id_produk, qty }))
+        .sort((a, b) => String(a.id_produk).localeCompare(String(b.id_produk))),
+      metode,
+      tipe,
+      diskon: diskonNum,
+    });
+
     try {
-      const ids = cartItems.map((i) => i.id_produk);
-      const { data: fresh, error: sErr } = await supabase
+      // Selalu cek stok dan harga terbaru sebelum membuat nota.
+      const { data: fresh, error: stockError } = await supabase
         .from("produk")
-        .select("id_produk, stok, nama_produk")
+        .select("id_produk, stok, nama_produk, harga_jual, is_deleted")
         .in("id_produk", ids);
-      if (sErr) throw new Error("Gagal cek stok: " + sErr.message);
-      for (const it of cartItems) {
-        const p = fresh?.find((x) => x.id_produk === it.id_produk);
-        if (!p) throw new Error(`${it.nama_produk} tidak ditemukan.`);
-        if (p.stok < it.qty)
-          throw new Error(`${p.nama_produk} sisa ${p.stok}, minta ${it.qty}.`);
+
+      if (stockError) throw new Error("Gagal memeriksa stok dan harga terbaru: " + stockError.message);
+
+      const freshById = new Map((fresh || []).map((product) => [product.id_produk, product]));
+      for (const item of snapshot) {
+        const product = freshById.get(item.id_produk);
+
+        if (!product || product.is_deleted) {
+          throw new Error(`${item.nama_produk} sudah tidak tersedia. Hapus produk tersebut dari keranjang.`);
+        }
+
+        const stockNow = Number(product.stok) || 0;
+        const priceNow = Number(product.harga_jual) || 0;
+
+        if (stockNow < item.qty) {
+          throw new Error(`${product.nama_produk} tersisa ${stockNow}, sedangkan keranjang meminta ${item.qty}.`);
+        }
+
+        // Trigger database menyimpan harga terbaru. Tolak checkout jika harga di
+        // keranjang berbeda agar total nota tidak berbeda dari detail penjualan.
+        if (priceNow !== item.harga_jual) {
+          throw new Error(
+            `Harga ${product.nama_produk} berubah dari ${formatRupiah(item.harga_jual)} menjadi ${formatRupiah(priceNow)}. Perbarui keranjang sebelum melanjutkan.`
+          );
+        }
       }
-      const { error: tErr } = await supabase.from("transaksi_penjualan").insert([
-        {
-          id_transaksi,
-          total_pembayaran: total,
-          diskon: diskonNum,
-          metode_pembayaran: `${metode} (${tipe})`,
-        },
-      ]);
-      if (tErr) throw new Error("Gagal simpan transaksi: " + tErr.message);
-      // Harga, HPP (blended FIFO), subtotal & pemotongan stok dihitung
-      // otomatis oleh trigger database — cukup kirim produk & jumlah beli.
-      const details = cartItems.map((it) => ({
-        id_transaksi,
-        id_produk: it.id_produk,
-        jumlah_beli: it.qty,
-      }));
-      const { error: dErr } = await supabase
+
+      const freshSubtotal = snapshot.reduce(
+        (sum, item) => sum + item.harga_jual * item.qty,
+        0
+      );
+      const freshPlatform = Math.round(freshSubtotal * feeRate);
+      const freshTotal = Math.max(0, freshSubtotal + freshPlatform - diskonNum);
+
+      if (diskonNum > freshSubtotal + freshPlatform) {
+        throw new Error("Diskon tidak boleh melebihi subtotal dan biaya platform.");
+      }
+
+      const freshCash = Number(uang) || 0;
+      if (tunai && freshCash < freshTotal) {
+        throw new Error(`Uang kurang ${formatRupiah(freshTotal - freshCash)}.`);
+      }
+
+      // Jika request sebelumnya sempat terputus, gunakan ID yang sama.
+      // Keranjang/metode/diskon harus sama agar satu ID tidak dipakai untuk nota lain.
+      let pending = pendingPaymentRef.current;
+      if (pending && pending.fingerprint !== fingerprint) {
+        throw new Error(
+          "Ada pembayaran sebelumnya yang belum dapat dipastikan. Kembalikan keranjang ke pesanan sebelumnya dan coba verifikasi lagi; jangan membuat transaksi baru."
+        );
+      }
+      if (!pending) {
+        pending = {
+          id_transaksi: generateIdTransaksi(),
+          fingerprint,
+        };
+        pendingPaymentRef.current = pending;
+      }
+
+      const id_transaksi = pending.id_transaksi;
+      const metodePembayaran = `${metode} (${tipe})`;
+      const expectedDetails = snapshot
+        .map((item) => ({ id_produk: item.id_produk, jumlah_beli: item.qty }))
+        .sort((a, b) => String(a.id_produk).localeCompare(String(b.id_produk)));
+
+      const isSameDetails = (rows) => {
+        const actual = (rows || [])
+          .map((row) => ({
+            id_produk: row.id_produk,
+            jumlah_beli: Number(row.jumlah_beli),
+          }))
+          .sort((a, b) => String(a.id_produk).localeCompare(String(b.id_produk)));
+
+        return (
+          actual.length === expectedDetails.length &&
+          actual.every(
+            (row, index) =>
+              row.id_produk === expectedDetails[index].id_produk &&
+              row.jumlah_beli === expectedDetails[index].jumlah_beli
+          )
+        );
+      };
+
+      // Periksa apakah header sudah tersimpan pada percobaan sebelumnya.
+      let { data: header, error: headerCheckError } = await supabase
+        .from("transaksi_penjualan")
+        .select("id_transaksi, total_pembayaran, diskon, metode_pembayaran")
+        .eq("id_transaksi", id_transaksi)
+        .maybeSingle();
+
+      if (headerCheckError) {
+        throw new Error("Status nota belum dapat dipastikan. Jangan ulangi pembayaran dengan ID baru. Coba lagi untuk memeriksa transaksi.");
+      }
+
+      if (header) {
+        const headerCocok =
+          Number(header.total_pembayaran) === freshTotal &&
+          Number(header.diskon) === diskonNum &&
+          header.metode_pembayaran === metodePembayaran;
+
+        if (!headerCocok) {
+          throw new Error("ID transaksi sudah digunakan untuk data pembayaran berbeda. Hentikan proses dan hubungi Admin.");
+        }
+      } else {
+        const { error: insertHeaderError } = await supabase
+          .from("transaksi_penjualan")
+          .insert([{
+            id_transaksi,
+            total_pembayaran: freshTotal,
+            diskon: diskonNum,
+            metode_pembayaran: metodePembayaran,
+          }]);
+
+        if (insertHeaderError) {
+          // Jika server sempat menyimpan header tetapi respons gagal diterima,
+          // verifikasi dengan ID yang sama sebelum memutuskan untuk mengulang.
+          const verifyHeader = await supabase
+            .from("transaksi_penjualan")
+            .select("id_transaksi, total_pembayaran, diskon, metode_pembayaran")
+            .eq("id_transaksi", id_transaksi)
+            .maybeSingle();
+
+          if (verifyHeader.error) {
+            throw new Error("Respons penyimpanan nota tidak dapat dipastikan. Jangan membuat transaksi baru; coba lagi untuk memverifikasi nota yang sama.");
+          }
+
+          if (!verifyHeader.data) {
+            pendingPaymentRef.current = null;
+            throw new Error("Gagal menyimpan nota: " + insertHeaderError.message);
+          }
+
+          header = verifyHeader.data;
+          const headerCocok =
+            Number(header.total_pembayaran) === freshTotal &&
+            Number(header.diskon) === diskonNum &&
+            header.metode_pembayaran === metodePembayaran;
+
+          if (!headerCocok) {
+            throw new Error("ID transaksi sudah digunakan untuk data pembayaran berbeda. Hentikan proses dan hubungi Admin.");
+          }
+        }
+      }
+
+      // Jika detail sudah ada, jangan insert ulang karena trigger detail akan
+      // memotong stok. Ini mencegah pemotongan stok dua kali setelah timeout.
+      const { data: existingDetails, error: detailCheckError } = await supabase
         .from("detail_transaksi")
-        .insert(details);
-      if (dErr) {
-        await supabase.from("transaksi_penjualan").delete().eq("id_transaksi", id_transaksi);
-        throw new Error("Gagal simpan rincian: " + dErr.message);
+        .select("id_produk, jumlah_beli")
+        .eq("id_transaksi", id_transaksi);
+
+      if (detailCheckError) {
+        throw new Error("Nota tersimpan, tetapi detail belum dapat diverifikasi. Jangan buat transaksi baru; coba lagi untuk melanjutkan nota yang sama.");
       }
+
+      if (existingDetails?.length && !isSameDetails(existingDetails)) {
+        throw new Error("Detail pada nota ini berbeda dari keranjang. Proses dihentikan agar stok tidak terpotong dua kali. Hubungi Admin.");
+      }
+
+      if (!existingDetails?.length) {
+        const details = snapshot.map((item) => ({
+          id_transaksi,
+          id_produk: item.id_produk,
+          jumlah_beli: item.qty,
+        }));
+
+        const { error: insertDetailError } = await supabase
+          .from("detail_transaksi")
+          .insert(details);
+
+        if (insertDetailError) {
+          // Cek ulang karena request bisa berhasil di server meski respons
+          // jaringan yang diterima browser gagal.
+          const verifyDetails = await supabase
+            .from("detail_transaksi")
+            .select("id_produk, jumlah_beli")
+            .eq("id_transaksi", id_transaksi);
+
+          if (verifyDetails.error) {
+            throw new Error("Status detail transaksi belum dapat dipastikan. Jangan buat transaksi baru; coba verifikasi lagi dengan keranjang yang sama.");
+          }
+
+          if (!isSameDetails(verifyDetails.data)) {
+            // Hanya hapus header bila query memastikan tidak ada detail yang
+            // tersimpan. Jika penghapusan gagal, pertahankan ID untuk retry.
+            if (!verifyDetails.data?.length) {
+              const { error: cleanupError } = await supabase
+                .from("transaksi_penjualan")
+                .delete()
+                .eq("id_transaksi", id_transaksi);
+
+              if (!cleanupError) pendingPaymentRef.current = null;
+            }
+            throw new Error("Gagal menyimpan rincian transaksi: " + insertDetailError.message);
+          }
+        }
+      }
+
       setStruk({
         id_transaksi,
         tanggal: new Date().toISOString(),
-        items: cartItems.map((i) => ({
-          nama_produk: i.nama_produk,
-          qty: i.qty,
-          harga_jual: i.harga_jual,
-          subtotal: i.harga_jual * i.qty,
+        items: snapshot.map((item) => ({
+          nama_produk: item.nama_produk,
+          qty: item.qty,
+          harga_jual: item.harga_jual,
+          subtotal: item.harga_jual * item.qty,
         })),
-        subtotal: totalPrice,
-        biayaPlatform: platform,
+        subtotal: freshSubtotal,
+        biayaPlatform: freshPlatform,
         tipePenjualan: tipe,
         diskon: diskonNum,
-        total,
+        total: freshTotal,
         metode,
-        uang: tunai ? uangNum : total,
-        kembalian: kembali,
+        uang: tunai ? freshCash : freshTotal,
+        kembalian: tunai ? Math.max(0, freshCash - freshTotal) : 0,
       });
+
+      pendingPaymentRef.current = null;
       clearCart();
       setUang("");
       setDiskon("");
@@ -218,11 +411,11 @@ export default function CartPanel({ onPaid }) {
       }
       if (onPaid) onPaid();
     } catch (e) {
-      const msg = e.message || "Pembayaran gagal.";
+      const msg = e?.message || "Pembayaran gagal.";
       setError(msg);
-      // Kalau gagal karena stok (data snapshot basi), segarkan daftar produk.
-      if (/stok|sisa|tidak ditemukan/i.test(msg) && onPaid) onPaid();
+      if (/stok|tersisa|tidak tersedia|harga .* berubah/i.test(msg) && onPaid) onPaid();
     } finally {
+      paymentLockRef.current = false;
       setBusy(false);
     }
   };

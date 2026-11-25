@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import Image from "next/image";
 import { formatRupiah } from "@/utils/format";
 import { compressImage, formatFileSize } from "@/utils/image";
 import RupiahInput from "@/components/ui/RupiahInput";
@@ -107,12 +108,21 @@ export default function EditProductModal({ isOpen, product, onClose, onSubmit, s
                 disabled={submitting || compressing}
                 className="flex w-full items-center gap-3 rounded-xl bg-[#eff4ff] p-3.5 text-left hover:bg-slate-200"
               >
-                <img
-                  src={preview || product.foto || ""}
-                  alt=""
-                  className="h-14 w-14 rounded-lg bg-white object-cover ring-1 ring-slate-200"
-                  onError={(e) => { e.currentTarget.style.display = "none"; }}
-                />
+                {preview || product.foto ? (
+                  <Image
+                    src={preview || product.foto}
+                    alt={`Foto ${product.nama_produk || "produk"}`}
+                    width={56}
+                    height={56}
+                    unoptimized
+                    className="h-14 w-14 rounded-lg bg-white object-cover ring-1 ring-slate-200"
+                    onError={(e) => { e.currentTarget.style.display = "none"; }}
+                  />
+                ) : (
+                  <span className="flex h-14 w-14 items-center justify-center rounded-lg bg-white text-slate-400 ring-1 ring-slate-200">
+                    <ImagePlus size={22} />
+                  </span>
+                )}
                 <span>
                   <span className="flex items-center gap-1.5 text-[13px] font-bold text-slate-700">
                     <ImagePlus size={15} /> {preview ? "Ganti foto" : product.foto ? "Ganti / lihat foto" : "Tambah foto"}

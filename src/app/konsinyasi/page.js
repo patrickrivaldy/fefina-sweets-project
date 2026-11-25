@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import DashboardLayout from "@/layouts/DashboardLayout";
 import Badge from "@/components/ui/Badge";
 import Select from "@/components/ui/Select";
@@ -61,16 +61,16 @@ export default function KonsinyasiPage() {
     } catch { /* abaikan */ }
   };
 
-  const loadAktivitas = async () => {
+  const loadAktivitas = useCallback(async () => {
     const { data } = await supabase
       .from("aktivitas_konsinyasi")
       .select("*")
       .order("tanggal", { ascending: false })
       .limit(200);
     setAktiv(data || []);
-  };
+  }, []);
 
-  const loadRows = async () => {
+  const loadRows = useCallback(async () => {
     // Coba dengan kolom migrasi v2 (jatuh_tempo); fallback bila migrasi belum jalan.
     const selPenuh = `id_konsinyasi, tanggal_titip, status_konsinyasi, status_pembayaran, total_tagihan, id_mitra, jatuh_tempo,
         mitra_toko (id_mitra, nama_toko),
@@ -89,11 +89,11 @@ export default function KonsinyasiPage() {
     } else {
       setRows(data || []);
       setError("");
-      if (data?.length && !focusId) setFocusId(data[0].id_konsinyasi);
+      if (data?.length) setFocusId((current) => current || data[0].id_konsinyasi);
     }
-  };
+  }, []);
 
-  const loadBayar = async () => {
+  const loadBayar = useCallback(async () => {
     const { data, error } = await supabase
       .from("pembayaran_konsinyasi")
       .select("*")
@@ -103,9 +103,9 @@ export default function KonsinyasiPage() {
       setBayar([]);
       if (/relation|table|column/i.test(error.message || "")) setFiturMigrasi(false);
     } else setBayar(data || []);
-  };
+  }, []);
 
-  const loadForm = async () => {
+  const loadForm = useCallback(async () => {
     const [r, p, rf] = await Promise.all([
       supabase.from("mitra_toko").select("id_mitra, nama_toko").eq("is_deleted", false).order("nama_toko"),
       supabase.from("produk").select("id_produk, nama_produk, harga_jual, stok").eq("is_deleted", false).order("nama_produk"),
@@ -114,7 +114,7 @@ export default function KonsinyasiPage() {
     if (!r.error) setResellers(r.data || []);
     if (!p.error) setProducts(p.data || []);
     if (!rf.error) setResellerFull(rf.data || []);
-  };
+  }, []);
 
   useEffect(() => {
     let aktif = true;
@@ -128,7 +128,7 @@ export default function KonsinyasiPage() {
       aktif = false;
       cancelAnimationFrame(frame);
     };
-  }, []);
+  }, [loadRows, loadForm, loadAktivitas, loadBayar]);
 
   const add = async ({ id_mitra, tanggal_titip, jatuh_tempo, items }) => {
     const mitraId = id_mitra;

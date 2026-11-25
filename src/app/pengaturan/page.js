@@ -33,8 +33,8 @@ export default function PengaturanPage() {
           </div>
           {!pengguna && (
             <p className="mx-auto mt-3 max-w-sm text-xs leading-relaxed text-amber-700">
-              Akun loginmu belum tertaut ke tabel pengguna — menu tampil penuh (mode kompatibilitas).
-              Minta Admin menautkan Auth ID-mu di menu Pengguna.
+              Akun loginmu belum tertaut ke data staf sehingga akses modul dibatasi.
+              Minta Admin menautkan Auth ID-mu melalui menu Pengguna.
             </p>
           )}
           <button type="button" onClick={logout} className="mx-auto mt-5 flex h-12 items-center gap-2 rounded-xl bg-red-500 px-6 text-sm font-bold text-white hover:bg-red-600">

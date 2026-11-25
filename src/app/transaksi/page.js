@@ -105,7 +105,6 @@ export default function TransaksiPage() {
       } else setRows(data || []);
       setLoading(false);
     };
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch tiap ganti periode
     load();
   }, [from, to, batas]);
 

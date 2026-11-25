@@ -3,7 +3,17 @@
 import { createContext, useContext, useCallback, useEffect, useState } from "react";
 import { supabase } from "@/config/supabase";
 
-const RoleContext = createContext({ role: null, pengguna: null, loading: true, refresh: async () => {} });
+const RoleContext = createContext({
+  role: null,
+  pengguna: null,
+  loading: true,
+  refresh: async () => ({
+    status: "unauthenticated",
+    role: null,
+    pengguna: null,
+    error: "",
+  }),
+});
 
 export const MENU_PER_ROLE = {
   Admin: null,
@@ -25,45 +35,98 @@ export function RoleProvider({ children }) {
 
   const refresh = useCallback(async () => {
     setLoading(true);
+
     try {
-      const { data: { user }, error: authError } = await supabase.auth.getUser();
+      const {
+        data: { user },
+        error: authError,
+      } = await supabase.auth.getUser();
+
       if (authError) throw authError;
+
       if (!user) {
         setRole(null);
         setPengguna(null);
-        return;
+
+        return {
+          status: "unauthenticated",
+          role: null,
+          pengguna: null,
+          error: "",
+        };
       }
 
-      const { data, error } = await supabase
+      const { data, error: profileError } = await supabase
         .from("pengguna")
         .select("id_pengguna, nama_lengkap, username, role_akses")
         .eq("auth_id", user.id)
         .eq("is_deleted", false)
         .maybeSingle();
 
-      if (error) throw error;
-      if (data?.role_akses && Object.prototype.hasOwnProperty.call(MENU_PER_ROLE, data.role_akses)) {
-        setRole(data.role_akses);
-        setPengguna(data);
-      } else {
+      if (profileError) throw profileError;
+
+      if (!data) {
         setRole(null);
         setPengguna(null);
+
+        return {
+          status: "unlinked",
+          role: null,
+          pengguna: null,
+          error: "",
+        };
       }
-    } catch {
+
+      if (
+        !data.role_akses ||
+        !Object.prototype.hasOwnProperty.call(MENU_PER_ROLE, data.role_akses)
+      ) {
+        setRole(null);
+        setPengguna(data);
+
+        return {
+          status: "invalid_role",
+          role: null,
+          pengguna: data,
+          error: "",
+        };
+      }
+
+      setRole(data.role_akses);
+      setPengguna(data);
+
+      return {
+        status: "active",
+        role: data.role_akses,
+        pengguna: data,
+        error: "",
+      };
+    } catch (error) {
+      console.error("[RoleContext.refresh] Gagal memverifikasi pengguna:", error);
       setRole(null);
       setPengguna(null);
+
+      return {
+        status: "error",
+        role: null,
+        pengguna: null,
+        error: "Profil pengguna tidak dapat diverifikasi. Periksa koneksi atau hubungi Admin.",
+      };
     } finally {
       setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event) => {
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((event) => {
       if (["INITIAL_SESSION", "SIGNED_IN", "SIGNED_OUT", "USER_UPDATED"].includes(event)) {
-        // Hindari memanggil Supabase secara sinkron di callback auth.
+        // Jalankan setelah callback auth selesai agar tidak memicu masalah auth lock.
         Promise.resolve().then(() => refresh());
       }
     });
+
     return () => subscription.unsubscribe();
   }, [refresh]);
 
