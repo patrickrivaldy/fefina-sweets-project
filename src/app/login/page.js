@@ -89,7 +89,7 @@ export default function LoginPage() {
   };
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-slate-100 p-4">
+    <main className="flex min-h-dvh items-center justify-center bg-slate-100 p-4">
       <div className="grid w-full max-w-4xl overflow-hidden rounded-3xl bg-white shadow-xl">
         <div className="grid md:grid-cols-2">
           <section className="hidden flex-col justify-between bg-emerald-700 p-8 text-white md:flex">
@@ -125,7 +125,7 @@ export default function LoginPage() {
             <p className="text-[11px] text-white/40">Manisan Buah Kering · Fefina Sweets</p>
           </section>
 
-          <section className="flex items-center p-7 sm:p-10">
+          <section className="flex min-w-0 items-center p-5 sm:p-10">
             <div className="w-full">
               <div className="mb-6 flex items-center gap-3 md:hidden">
                 <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-700 text-white">

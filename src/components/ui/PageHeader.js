@@ -3,7 +3,7 @@
 export default function PageHeader({ title, subtitle, action, eyebrow }) {
   return (
     <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-      <div>
+      <div className="min-w-0">
         {eyebrow && (
           <p className="mb-1 text-[11px] font-bold uppercase tracking-[0.12em] text-emerald-700">
             {eyebrow}
@@ -16,7 +16,7 @@ export default function PageHeader({ title, subtitle, action, eyebrow }) {
           <p className="mt-1 max-w-2xl text-sm text-slate-500">{subtitle}</p>
         )}
       </div>
-      {action && <div className="flex shrink-0 flex-wrap gap-2">{action}</div>}
+      {action && <div className="flex max-w-full shrink-0 flex-wrap gap-2">{action}</div>}
     </div>
   );
 }

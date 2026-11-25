@@ -29,7 +29,7 @@ export default function StrukNota({ data }) {
         <div className="text-center leading-tight">
           <p className="text-base font-extrabold tracking-tight">FEFINA SWEETS</p>
           <p className="mt-0.5 text-[11px] text-stone-500">Manisan Buah Kering</p>
-          <p className="mt-2 font-mono text-[11px] font-bold">{id_transaksi}</p>
+          <p className="mt-2 break-all font-mono text-[11px] font-bold">{id_transaksi}</p>
           <p className="text-[11px] text-stone-500">
             {formatTanggal(tanggal, true)} · {tipePenjualan || "-"} · {metode || "-"}
           </p>
@@ -44,14 +44,14 @@ export default function StrukNota({ data }) {
 
         <div className="space-y-2">
           {items.map((it, i) => (
-            <div key={`${it.nama_produk}-${i}`} className="flex justify-between gap-3 text-xs">
+            <div key={`${it.nama_produk}-${i}`} className="flex flex-wrap justify-between gap-x-3 gap-y-1 text-xs print:flex-nowrap">
               <div className="min-w-0 flex-1">
                 <p className="break-words font-bold">{it.nama_produk}</p>
                 <p className="text-stone-500">
                   {it.qty} × {formatRupiah(it.harga_jual)}
                 </p>
               </div>
-              <p className="shrink-0 font-bold tabular-nums">{formatRupiah(it.subtotal)}</p>
+              <p className="max-w-full break-words font-bold tabular-nums print:shrink-0">{formatRupiah(it.subtotal)}</p>
             </div>
           ))}
         </div>

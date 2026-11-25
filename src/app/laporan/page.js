@@ -362,7 +362,7 @@ export default function LaporanPage() {
             </p>
           </div>
 
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2 sm:shrink-0">
             <button
               type="button"
               onClick={csv}
@@ -437,7 +437,7 @@ export default function LaporanPage() {
         </div>
 
         {/* Ringkasan aplikasi */}
-        <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+        <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 xl:grid-cols-4">
           <div className="rounded-xl bg-white p-4 shadow-sm ring-1 ring-slate-200/70 sm:p-5">
             <div className="flex items-start justify-between">
               <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
@@ -449,7 +449,7 @@ export default function LaporanPage() {
               />
             </div>
 
-            <p className="tnum mt-2 truncate text-lg font-bold text-emerald-700 sm:text-[22px]">
+            <p className="tnum mt-2 break-words text-lg font-bold text-emerald-700 [overflow-wrap:anywhere] sm:truncate sm:text-[22px] sm:[overflow-wrap:normal]">
               {loading ? "…" : formatRupiah(totO)}
             </p>
 
@@ -469,7 +469,7 @@ export default function LaporanPage() {
               />
             </div>
 
-            <p className="tnum mt-2 truncate text-lg font-bold text-amber-700 sm:text-[22px]">
+            <p className="tnum mt-2 break-words text-lg font-bold text-amber-700 [overflow-wrap:anywhere] sm:truncate sm:text-[22px] sm:[overflow-wrap:normal]">
               {loading
                 ? "…"
                 : formatRupiah(Math.round(totH))}
@@ -491,7 +491,7 @@ export default function LaporanPage() {
               />
             </div>
 
-            <p className="tnum mt-2 truncate text-lg font-bold text-red-600 sm:text-[22px]">
+            <p className="tnum mt-2 break-words text-lg font-bold text-red-600 [overflow-wrap:anywhere] sm:truncate sm:text-[22px] sm:[overflow-wrap:normal]">
               {loading ? "…" : formatRupiah(totK)}
             </p>
 
@@ -517,7 +517,7 @@ export default function LaporanPage() {
               />
             </div>
 
-            <p className="tnum mt-2 truncate text-lg font-bold sm:text-[22px]">
+            <p className="tnum mt-2 break-words text-lg font-bold [overflow-wrap:anywhere] sm:truncate sm:text-[22px] sm:[overflow-wrap:normal]">
               {loading ? "…" : formatRupiah(totL)}
             </p>
 

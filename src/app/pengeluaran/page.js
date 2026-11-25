@@ -189,21 +189,21 @@ export default function PengeluaranPage() {
             </p>
           </div>
           <div className="flex flex-col items-stretch gap-2 sm:items-end">
-            <div className="flex gap-1.5 rounded-xl bg-[#eff4ff] p-1">
+            <div className="grid grid-cols-2 gap-1.5 rounded-xl bg-[#eff4ff] p-1 sm:flex sm:flex-nowrap [&>button:last-of-type]:col-span-2 sm:[&>button:last-of-type]:col-span-1">
               {[["hari-ini", "Hari Ini"], ["7-hari", "7 Hari Terakhir"], ["bulan-ini", "Bulan Ini"]].map(([v, l]) => (
                 <button key={v} type="button" onClick={() => applyPreset(v)} className={`h-9 rounded-lg px-3.5 text-xs font-bold transition ${preset === v ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-800"}`}>
                   {l}
                 </button>
               ))}
-              <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="h-9 w-[132px] rounded-lg bg-transparent px-1 text-xs font-bold text-slate-500 outline-none" title="Dari" />
-              <input type="date" value={to} onChange={(e) => setTo(e.target.value)} className="h-9 w-[132px] rounded-lg bg-transparent px-1 text-xs font-bold text-slate-500 outline-none" title="Sampai" />
+              <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="h-11 min-w-0 w-full rounded-lg bg-transparent px-1 text-xs font-bold text-slate-500 outline-none sm:h-9 sm:min-w-auto sm:w-[132px]" title="Dari" />
+              <input type="date" value={to} onChange={(e) => setTo(e.target.value)} className="h-11 min-w-0 w-full rounded-lg bg-transparent px-1 text-xs font-bold text-slate-500 outline-none sm:h-9 sm:min-w-auto sm:w-[132px]" title="Sampai" />
             </div>
             {rangeErr && <p className="rounded-lg bg-red-50 p-2.5 text-xs font-bold text-red-600">{rangeErr}</p>}
           </div>
         </div>
 
         {/* Metrik */}
-        <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+        <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 xl:grid-cols-4">
           <div className="rounded-xl bg-white p-5 shadow-sm ring-1 ring-slate-200/70">
             <div className="flex items-start justify-between">
               <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Total Omzet<br />Penjualan</p>
@@ -286,7 +286,7 @@ export default function PengeluaranPage() {
         {/* Dua tabel */}
         <div className="grid items-start gap-4 xl:grid-cols-2">
           <section className="overflow-hidden rounded-xl bg-white shadow-sm ring-1 ring-slate-200/70">
-            <div className="flex items-center justify-between px-5 pb-1 pt-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 px-5 pb-1 pt-4 sm:flex-nowrap sm:gap-0">
               <div>
                 <h2 className="flex items-center gap-2 text-[15px] font-bold"><Wallet size={16} className="text-red-500" /> Beban Operasional Toko</h2>
                 <p className="mt-0.5 font-mono text-[11px] text-slate-400">Riwayat pencatatan tabel pengeluaran_toko</p>
@@ -307,8 +307,8 @@ export default function PengeluaranPage() {
                 </div>
               );
             })()}
-            <div className="nice-scroll max-h-[420px] overflow-y-auto">
-              <table className="w-full text-left">
+            <div className="nice-scroll max-h-[420px] overflow-auto">
+              <table className="w-full min-w-[440px] text-left sm:min-w-0">
                 <thead className="sticky top-0 bg-slate-50/95 text-[11px] uppercase tracking-wider text-slate-500 backdrop-blur">
                   <tr>
                     <th className="px-5 py-2.5 font-bold">Keterangan</th>
@@ -341,7 +341,7 @@ export default function PengeluaranPage() {
           </section>
 
           <section className="overflow-hidden rounded-xl bg-white shadow-sm ring-1 ring-slate-200/70">
-            <div className="flex items-center justify-between px-5 pb-1 pt-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 px-5 pb-1 pt-4 sm:flex-nowrap sm:gap-0">
               <div>
                 <h2 className="flex items-center gap-2 text-[15px] font-bold"><ReceiptText size={16} className="text-emerald-700" /> Riwayat Transaksi Penjualan</h2>
                 <p className="mt-0.5 font-mono text-[11px] text-slate-400">Ringkasan tabel transaksi_penjualan (HPP dari detail_transaksi.hpp_satuan)</p>
@@ -350,8 +350,8 @@ export default function PengeluaranPage() {
                 <span className="h-1.5 w-1.5 rounded-full bg-emerald-600" /> Real-time POS
               </span>
             </div>
-            <div className="nice-scroll max-h-[420px] overflow-y-auto">
-              <table className="w-full text-left">
+            <div className="nice-scroll max-h-[420px] overflow-auto">
+              <table className="w-full min-w-[520px] text-left sm:min-w-0">
                 <thead className="sticky top-0 bg-slate-50/95 text-[11px] uppercase tracking-wider text-slate-500 backdrop-blur">
                   <tr>
                     <th className="px-5 py-2.5 font-bold">ID & Jam</th>
@@ -394,10 +394,10 @@ export default function PengeluaranPage() {
 
       {detail && (
         <div className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/45 p-4">
-          <div className="max-h-[92vh] w-full max-w-sm overflow-y-auto rounded-2xl bg-white p-5 shadow-2xl">
+          <div className="max-h-[calc(100dvh-2rem)] w-full max-w-sm overflow-y-auto overscroll-contain rounded-2xl bg-white p-5 shadow-2xl">
             <div className="flex items-start justify-between gap-2">
               <div>
-                <p className="font-mono text-xs font-bold">#{detail.id_transaksi}</p>
+                <p className="break-all font-mono text-xs font-bold">#{detail.id_transaksi}</p>
                 <p className="text-[11px] text-slate-500">{formatTanggal(detail.tanggal_transaksi, true)}</p>
               </div>
               <button type="button" onClick={() => setDetail(null)} aria-label="Tutup" className="rounded-lg bg-slate-100 p-2 text-slate-500"><X size={16} /></button>

@@ -156,7 +156,7 @@ export default function BahanPage() {
           title="Bahan Baku"
           subtitle="Stok dan harga rata-rata (WAC) dihitung otomatis tiap ada pembelian."
           action={
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <button type="button" onClick={() => { setErr(""); setShowBeli(true); }} className="flex h-12 items-center gap-2 rounded-lg bg-white px-4 text-sm font-bold text-slate-700 ring-1 ring-slate-300 hover:bg-slate-50">
                 <ShoppingCart size={16} /> Catat Pembelian
               </button>
@@ -167,7 +167,7 @@ export default function BahanPage() {
           }
         />
 
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 lg:grid-cols-3">
           <div className="rounded-xl bg-white p-4 shadow-sm ring-1 ring-slate-200/70 sm:p-5">
             <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Macam Bahan</p>
             <p className="tnum mt-1 break-words text-2xl font-bold">{loading ? "…" : bahan.length}</p>
@@ -209,7 +209,7 @@ export default function BahanPage() {
                 const drift = Number(x.stok_bahan) - totalBatch;
                 const open = expandId === x.id_bahan;
                 return (
-                  <article key={x.id_bahan} className="rounded-xl bg-white p-4 shadow-sm ring-1 ring-slate-200/70">
+                  <article key={x.id_bahan} className="min-w-0 rounded-xl bg-white p-4 shadow-sm ring-1 ring-slate-200/70">
                     <div className="flex items-start gap-3">
                       <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700"><Wheat size={20} /></span>
                       <div className="min-w-0 flex-1 leading-tight">
@@ -226,7 +226,7 @@ export default function BahanPage() {
                     </button>
                     {open && (
                       <ul className="mt-2 space-y-1.5">
-                        <li className="tnum flex items-center justify-between rounded-lg bg-slate-50 px-3 py-2 text-xs ring-1 ring-slate-100">
+                        <li className="tnum flex flex-col gap-1 rounded-lg bg-slate-50 px-3 py-2 text-xs ring-1 ring-slate-100 sm:flex-row sm:items-center sm:justify-between">
                           <span className="font-bold text-slate-600">Total batch: {formatSatuanOtomatis(totalBatch, x.satuan)}</span>
                           <span className={Math.abs(drift) < 0.01 ? "font-bold text-emerald-700" : "font-bold text-red-600"}>
                             {Math.abs(drift) < 0.01 ? "✓ cocok stok master" : `⚠ selisih ${formatSatuanOtomatis(drift, x.satuan)} vs master`}
@@ -234,7 +234,7 @@ export default function BahanPage() {
                         </li>
                         {bs.length === 0 && <li className="text-xs text-slate-400">Tidak ada batch aktif.</li>}
                         {bs.map((b) => (
-                          <li key={b.id_batch_bahan} className="tnum flex items-center justify-between rounded-lg bg-slate-50 px-3 py-2 text-xs ring-1 ring-slate-100">
+                          <li key={b.id_batch_bahan} className="tnum flex flex-col gap-1 rounded-lg bg-slate-50 px-3 py-2 text-xs ring-1 ring-slate-100 sm:flex-row sm:items-center sm:justify-between">
                             <span className="font-bold">{formatSatuanOtomatis(b.stok_sisa, x.satuan)}</span>
                             <span className="text-slate-500">masuk {formatTanggal(b.tanggal_masuk)} {b.tanggal_kadaluarsa ? `• exp ${formatTanggal(b.tanggal_kadaluarsa)}` : "• tanpa exp"}</span>
                           </li>
@@ -291,7 +291,7 @@ export default function BahanPage() {
 
       {showForm && (
         <div className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-950/45 p-4">
-          <form onSubmit={simpanBahan} className="w-full max-w-md rounded-2xl bg-white p-5 shadow-2xl">
+          <form onSubmit={simpanBahan} className="max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto overscroll-contain rounded-2xl bg-white p-5 shadow-2xl">
             <h2 className="text-base font-bold">{editing ? "Ubah Bahan" : "Tambah Bahan"}</h2>
             <p className="text-xs text-slate-500">Stok awal 0 — stok bertambah lewat menu Catat Pembelian.</p>
             {err && <p className="mt-3 rounded-lg bg-red-50 p-3 text-[13px] font-semibold text-red-600">{err}</p>}
@@ -328,7 +328,7 @@ export default function BahanPage() {
               <button type="button" onClick={() => !busy && setShowBeli(false)} aria-label="Tutup" className="rounded-lg p-2 text-slate-400 hover:bg-slate-100"><X size={18} /></button>
             </div>
             <form onSubmit={simpanBeli} className="flex min-h-0 flex-1 flex-col">
-              <div className="flex-1 space-y-4 p-5">
+              <div className="nice-scroll min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-5">
                 {err && <p className="rounded-lg bg-red-50 p-3 text-[13px] font-semibold text-red-600">{err}</p>}
                 <Select label="Bahan *" value={beli.id_bahan} onChange={(e) => setBeli({ ...beli, id_bahan: e.target.value })} disabled={busy}
                   placeholder="Pilih bahan…">
@@ -356,7 +356,7 @@ export default function BahanPage() {
                     )}
                   </div>
                 )}
-                <div className="grid grid-cols-2 gap-2.5">
+                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                   <div><label className="mb-1.5 block text-[13px] font-bold">Jumlah{beliSatuan ? ` (${beliSatuan})` : ""} *</label>
                     <div className="flex h-11 items-center gap-1.5 rounded-lg border border-slate-300 px-3.5 focus-within:border-emerald-700">
                       <input type="number" min="0" step="any" value={beli.jumlah_beli} onChange={(e) => setBeli({ ...beli, jumlah_beli: e.target.value })} disabled={busy} placeholder="1000" className="tnum w-full bg-transparent text-right text-sm font-bold outline-none" />
@@ -366,7 +366,7 @@ export default function BahanPage() {
                   <div><label className="mb-1.5 block text-[13px] font-bold">Total Biaya (Rp) *</label>
                     <RupiahInput value={beli.total_biaya} onChange={(v) => setBeli({ ...beli, total_biaya: v })} disabled={busy} placeholder="50.000" className="tnum h-11 w-full rounded-lg border border-slate-300 px-3.5 text-right text-sm font-bold outline-none placeholder:text-slate-400 focus:border-emerald-700" /></div>
                 </div>
-                <div className="grid grid-cols-2 gap-2.5">
+                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                   <div><label className="mb-1.5 block text-[13px] font-bold">Tgl Beli</label>
                     <input type="date" value={beli.tanggal_beli} onChange={(e) => setBeli({ ...beli, tanggal_beli: e.target.value })} disabled={busy} className="h-11 w-full rounded-lg border border-slate-300 px-3.5 text-sm outline-none focus:border-emerald-700" /></div>
                   <div><label className="mb-1.5 block text-[13px] font-bold">Kadaluarsa</label>
@@ -376,7 +376,7 @@ export default function BahanPage() {
                   <p className="rounded-lg bg-emerald-50/70 p-3 text-sm ring-1 ring-emerald-100">Harga satuan: <b className="tnum text-emerald-700">{formatRupiah(Number(beli.total_biaya) / Number(beli.jumlah_beli))}{beliSatuan ? ` / ${beliSatuan}` : ""}</b></p>
                 )}
               </div>
-              <div className="flex gap-2 border-t border-slate-100 p-4">
+              <div className="flex shrink-0 gap-2 border-t border-slate-100 p-4">
                 <button type="button" onClick={() => setShowBeli(false)} disabled={busy} className="h-12 flex-1 rounded-lg bg-slate-100 text-sm font-bold text-slate-600">Batal</button>
                 <button type="submit" disabled={busy} className="h-12 flex-[2] rounded-lg bg-emerald-700 text-sm font-bold text-white hover:bg-emerald-800">{busy ? "Menyimpan…" : "Simpan Pembelian"}</button>
               </div>

@@ -80,7 +80,7 @@ export default function RegisterPage() {
   const inputCls = "h-12 w-full rounded-xl bg-slate-100 pl-10 pr-4 text-sm font-medium outline-none placeholder:text-slate-400 focus:bg-white focus:ring-2 focus:ring-emerald-700 disabled:opacity-60";
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-slate-100 p-4">
+    <main className="flex min-h-dvh items-center justify-center bg-slate-100 p-4">
       <div className="w-full max-w-md overflow-hidden rounded-3xl bg-white shadow-xl">
         <div className="flex items-center gap-3 bg-emerald-700 px-7 py-5 text-white">
           <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/10">

@@ -26,8 +26,8 @@ export default function PengaturanPage() {
           <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-700 text-white">
             <CircleUserRound size={26} />
           </span>
-          <h2 className="mt-3 text-lg font-extrabold tracking-tight">{pengguna?.nama_lengkap || "Pengguna Toko"}</h2>
-          <p className="text-[13px] text-slate-500">{pengguna ? `@${pengguna.username}` : "Belum ditautkan ke data staf"}</p>
+          <h2 className="mt-3 break-words text-lg font-extrabold tracking-tight">{pengguna?.nama_lengkap || "Pengguna Toko"}</h2>
+          <p className="text-[13px] text-slate-500 [overflow-wrap:anywhere]">{pengguna ? `@${pengguna.username}` : "Belum ditautkan ke data staf"}</p>
           <div className="mt-2 flex justify-center">
             <Badge tone={role === "Admin" ? "green" : role === "Owner" ? "yellow" : "blue"} dot={false}>{role}</Badge>
           </div>

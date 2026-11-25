@@ -108,7 +108,7 @@ export default function StokPage() {
           subtitle="Otomatis berkurang tiap penjualan. Atur cepat di sini tercatat sebagai opname resmi."
         />
 
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 lg:grid-cols-3">
           {[
             ["Jenis", rows.length, ""],
             ["Menipis", menipis, "text-amber-700"],
@@ -160,7 +160,7 @@ export default function StokPage() {
         ) : (
           <div className="grid items-start gap-3 sm:grid-cols-2">
             {filtered.map((r) => (
-              <article key={r.id_produk} className="rounded-xl bg-white p-4 shadow-sm ring-1 ring-slate-200/70">
+              <article key={r.id_produk} className="min-w-0 rounded-xl bg-white p-4 shadow-sm ring-1 ring-slate-200/70">
                 <div className="flex items-center gap-3">
                   <span className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-slate-100">
                     {r.foto ? (
@@ -176,7 +176,7 @@ export default function StokPage() {
                   <Badge tone={tone(r.stok)}>{label(r.stok)}</Badge>
                 </div>
                 <div className="mt-3 rounded-xl bg-[#eff4ff]/70 p-2.5 ring-1 ring-slate-100">
-                  <div className="flex items-center justify-between">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-1.5">
                       <button type="button" disabled={busyId === r.id_produk || r.stok < 1} onClick={() => ubah(r, -1)} aria-label="Kurangi 1" className="flex h-9 w-9 items-center justify-center rounded-lg bg-white shadow-sm ring-1 ring-slate-200 disabled:opacity-40">
                         <Minus size={15} />
@@ -190,7 +190,7 @@ export default function StokPage() {
                     </div>
                     <span className="pr-1 text-[11px] font-medium text-slate-400">atur cepat:</span>
                   </div>
-                  <div className="mt-2 grid grid-cols-6 gap-1.5">
+                  <div className="mt-2 grid grid-cols-3 gap-1.5 sm:grid-cols-6">
                     {[-20, -10, -5, 5, 10, 20].map((d) => {
                       const kurang = d < 0;
                       const dis = busyId === r.id_produk || (kurang && r.stok + d < 0);
@@ -201,7 +201,7 @@ export default function StokPage() {
                           disabled={dis}
                           onClick={() => ubah(r, d)}
                           title={kurang ? `Kurangi ${-d}` : `Tambah ${d}`}
-                          className={`tnum h-9 rounded-lg text-xs font-bold transition disabled:opacity-30 ${
+                          className={`tnum h-11 rounded-lg text-xs font-bold transition disabled:opacity-30 sm:h-9 ${
                             kurang
                               ? "bg-white text-red-600 shadow-sm ring-1 ring-slate-200 hover:bg-red-50"
                               : "bg-emerald-700 text-white hover:bg-emerald-800"

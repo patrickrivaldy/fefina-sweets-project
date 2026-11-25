@@ -461,7 +461,7 @@ export default function CartPanel({ onPaid }) {
       <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-slate-500">
         Pesanan Aktif
       </p>
-      <div className="mt-1 flex items-center justify-between">
+      <div className="mt-1 flex flex-wrap items-center justify-between gap-2 sm:flex-nowrap sm:gap-0">
         <h2 className="text-xl font-bold tracking-tight">Keranjang Kasir</h2>
         <div className="flex gap-1.5">
           <button
@@ -561,7 +561,7 @@ export default function CartPanel({ onPaid }) {
                 <p className="tnum mt-0.5 text-xs text-slate-500">
                   Rp {it.harga_jual.toLocaleString("id-ID")} /pcs
                 </p>
-                <div className="mt-2 flex items-center justify-between">
+                <div className="mt-2 flex flex-wrap items-center justify-between gap-2 sm:flex-nowrap sm:gap-0">
                   <span className="flex min-h-11 items-center gap-1 rounded-lg bg-white px-1.5 py-1 ring-1 ring-slate-200">
                     <button
                       type="button"
@@ -586,7 +586,7 @@ export default function CartPanel({ onPaid }) {
                       <Plus size={13} />
                     </button>
                   </span>
-                  <span className="tnum min-w-0 text-right text-sm font-bold">
+                  <span className="tnum min-w-0 max-w-full break-words text-right text-sm font-bold">
                     Rp{sub.toLocaleString("id-ID")}
                   </span>
                 </div>
@@ -596,7 +596,7 @@ export default function CartPanel({ onPaid }) {
       </div>
 
       <div className="mt-3 space-y-1.5 border-t border-slate-100 pt-3 text-sm">
-        <div className="flex justify-between">
+        <div className="flex flex-wrap justify-between gap-x-2">
           <span className="text-slate-500">Subtotal ({count} Item)</span>
           <span className="tnum font-bold">{formatRupiah(totalPrice)}</span>
         </div>
@@ -613,7 +613,7 @@ export default function CartPanel({ onPaid }) {
           </span>
         </div>
         {platform > 0 && (
-          <div className="flex justify-between text-xs text-slate-500">
+          <div className="flex flex-wrap justify-between gap-x-2 text-xs text-slate-500">
             <span>Biaya {tipe} 25%</span>
             <span className="tnum font-bold">{formatRupiah(platform)}</span>
           </div>

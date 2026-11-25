@@ -82,7 +82,7 @@ export default function BarangLakuModal({
   return (
     <div className="fixed inset-0 z-[70]">
       <div className="absolute inset-0 bg-slate-950/45" onClick={() => !submitting && onClose()} />
-      <div className="absolute inset-x-0 bottom-0 mx-auto max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-white p-5 shadow-2xl sm:inset-0 sm:m-auto sm:h-fit sm:rounded-3xl">
+      <div className="absolute inset-x-0 bottom-0 mx-auto max-h-[92dvh] w-full max-w-lg overflow-y-auto overscroll-contain rounded-t-3xl bg-white p-5 shadow-2xl sm:inset-0 sm:m-auto sm:h-fit sm:rounded-3xl">
         <div className="flex items-start justify-between gap-2">
           <div>
             <h2 className="text-base font-bold">Catat Laku & Retur</h2>
@@ -99,11 +99,11 @@ export default function BarangLakuModal({
         <form onSubmit={submit} className="mt-3 space-y-3">
           {info.map((x) => (
             <div key={x.d.id_detail_kns} className={`rounded-xl p-3 ring-1 ${x.over ? "bg-red-50/60 ring-red-200" : "bg-[#eff4ff]/60 ring-slate-200"}`}>
-              <div className="flex items-center justify-between gap-2">
-                <p className="min-w-0 flex-1 truncate text-[13px] font-bold">{x.d.produk?.nama_produk}</p>
+              <div className="flex flex-col items-start justify-between gap-1 sm:flex-row sm:items-center sm:gap-2">
+                <p className="min-w-0 max-w-full flex-1 break-words text-[13px] font-bold sm:truncate">{x.d.produk?.nama_produk}</p>
                 <p className="tnum shrink-0 text-[11px] text-slate-500">laku {x.lakuLama}/{x.titip} • sisa {x.sisa}</p>
               </div>
-              <div className="mt-2 grid grid-cols-3 gap-1.5">
+              <div className="mt-2 grid grid-cols-1 gap-1.5 min-[420px]:grid-cols-3">
                 <label className="block">
                   <span className="mb-1 block text-[11px] font-bold text-emerald-700">+ Laku</span>
                   <input type="number" min="0" max={x.sisa} value={rowOf(x.d.id_detail_kns).tambahLaku} onChange={(e) => setRow(x.d.id_detail_kns, { tambahLaku: e.target.value })} disabled={submitting || x.sisa <= 0} placeholder="0" className={num} />

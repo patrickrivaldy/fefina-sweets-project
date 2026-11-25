@@ -19,7 +19,7 @@ export default function DashboardLayout({ children }) {
       <Sidebar mobileOpen={open} onClose={() => setOpen(false)} />
       <div className="min-h-dvh lg:pl-60">
         <Header onMenu={() => setOpen(true)} />
-        <main className="mx-auto min-h-[calc(100dvh-4rem)] w-full max-w-[1600px] px-3 pb-8 pt-[76px] sm:px-5 sm:pb-10 sm:pt-20 xl:px-8">
+        <main className="mx-auto min-h-[calc(100dvh-4rem)] w-full min-w-0 max-w-[1600px] px-3 pb-8 pt-[76px] [overflow-wrap:anywhere] sm:px-5 sm:pb-10 sm:pt-20 sm:[overflow-wrap:normal] xl:px-8">
           {loading ? (
             <div className="flex min-h-[50vh] items-center justify-center">
               <div className="flex flex-col items-center gap-3 rounded-2xl border border-slate-200 bg-white px-7 py-8 shadow-sm">

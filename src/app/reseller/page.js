@@ -107,20 +107,20 @@ export default function ResellerPage() {
         ) : (
           <div className="grid items-start gap-3 sm:grid-cols-2">
             {filtered.map((r) => (
-              <article key={r.id_mitra} className="rounded-xl bg-white p-4 shadow-sm ring-1 ring-slate-200/70">
-                <div className="flex items-start gap-3">
+              <article key={r.id_mitra} className="min-w-0 rounded-xl bg-white p-4 shadow-sm ring-1 ring-slate-200/70">
+                <div className="flex flex-wrap items-start gap-3 sm:flex-nowrap">
                   <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-700 text-sm font-extrabold text-white">
                     {r.nama_toko?.charAt(0)?.toUpperCase() || "T"}
                   </span>
-                  <div className="min-w-0 flex-1 leading-tight">
+                  <div className="min-w-0 flex-1 basis-[calc(100%-4rem)] leading-tight sm:basis-auto">
                     <p className="truncate text-sm font-bold">{r.nama_toko}</p>
                     <p className="truncate text-xs text-slate-500">Pemilik: {r.nama_pemilik || "-"}</p>
                   </div>
-                  <div className="flex gap-1">
-                    <button type="button" disabled={busy} onClick={() => { setSelected(r); setShowEdit(true); }} aria-label="Ubah" className="rounded-lg p-2 text-slate-400 hover:bg-emerald-50 hover:text-emerald-800">
+                  <div className="ml-auto flex shrink-0 gap-1">
+                    <button type="button" disabled={busy} onClick={() => { setSelected(r); setShowEdit(true); }} aria-label="Ubah" className="rounded-lg p-3.5 text-slate-400 hover:bg-emerald-50 hover:text-emerald-800 sm:p-2">
                       <Pencil size={15} />
                     </button>
-                    <button type="button" disabled={busy} onClick={() => remove(r)} aria-label="Hapus" className="rounded-lg p-2 text-slate-400 hover:bg-red-50 hover:text-red-600">
+                    <button type="button" disabled={busy} onClick={() => remove(r)} aria-label="Hapus" className="rounded-lg p-3.5 text-slate-400 hover:bg-red-50 hover:text-red-600 sm:p-2">
                       <Trash2 size={15} />
                     </button>
                   </div>

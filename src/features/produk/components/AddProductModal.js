@@ -129,7 +129,7 @@ export default function AddProductModal({ isOpen, onClose, onSubmit, submitting,
         </div>
 
         <form onSubmit={submit} className="flex min-h-0 flex-1 flex-col">
-          <div className="nice-scroll flex-1 space-y-4 overflow-y-auto p-5">
+          <div className="nice-scroll min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-5">
             {formError && (
               <p className="rounded-lg bg-red-50 p-3 text-[13px] font-semibold text-red-600">{formError}</p>
             )}
@@ -205,7 +205,7 @@ export default function AddProductModal({ isOpen, onClose, onSubmit, submitting,
               )}
             </div>
 
-            <div className="grid grid-cols-2 gap-2.5">
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
               <div>
                 <label className={label} htmlFor="ap-stok">Stok Awal *</label>
                 <input id="ap-stok" name="stok" type="number" min="0" value={form.stok} onChange={change} disabled={submitting} placeholder="50" className={`${input} tnum text-right font-bold`} />
@@ -231,7 +231,7 @@ export default function AddProductModal({ isOpen, onClose, onSubmit, submitting,
             </div>
           </div>
 
-          <div className="flex gap-2 border-t border-slate-100 p-4">
+          <div className="flex shrink-0 gap-2 border-t border-slate-100 p-4">
             <button type="button" onClick={onClose} disabled={submitting} className="h-12 flex-1 rounded-lg bg-slate-100 text-sm font-bold text-slate-600 hover:bg-slate-200 disabled:opacity-50">
               Batal
             </button>

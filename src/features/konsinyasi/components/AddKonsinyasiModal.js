@@ -104,12 +104,12 @@ export default function AddKonsinyasiModal({
         </div>
 
         <form onSubmit={submit} className="flex min-h-0 flex-1 flex-col">
-          <div className="nice-scroll flex-1 space-y-4 overflow-y-auto p-5">
+          <div className="nice-scroll min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-5">
             {err && (
               <p className="rounded-lg bg-red-50 p-3 text-[13px] font-semibold text-red-600">{err}</p>
             )}
 
-            <div className="grid grid-cols-2 gap-2.5">
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
               <Select label="Toko / Reseller *" value={idMitra}
                 onChange={(e) => { setIdMitra(e.target.value); setErr(""); }}
                 disabled={submitting} placeholder="Pilih toko…">
@@ -191,8 +191,8 @@ export default function AddKonsinyasiModal({
                           <Trash2 size={15} />
                         </button>
                       </div>
-                      <div className="mt-2 flex items-center gap-2">
-                        <label className="flex h-11 flex-1 items-center gap-2 rounded-lg bg-white px-3 ring-1 ring-slate-200 focus-within:ring-2 focus-within:ring-emerald-600/25">
+                      <div className="mt-2 flex flex-wrap items-center gap-2">
+                        <label className="flex h-11 min-w-0 flex-1 items-center gap-2 rounded-lg bg-white px-3 ring-1 ring-slate-200 focus-within:ring-2 focus-within:ring-emerald-600/25">
                           <span className="text-xs text-slate-400">Jumlah</span>
                           <input
                             type="number"
@@ -201,7 +201,7 @@ export default function AddKonsinyasiModal({
                             onChange={(e) => setLine(l.key, { jumlah: e.target.value })}
                             disabled={submitting || !l.id_produk}
                             placeholder="10"
-                            className="tnum w-full bg-transparent text-right text-sm font-bold outline-none"
+                            className="tnum min-w-0 w-full bg-transparent text-right text-sm font-bold outline-none"
                           />
                           <span className="text-xs text-slate-400">pcs</span>
                         </label>
@@ -233,10 +233,10 @@ export default function AddKonsinyasiModal({
                     const qty = Number(l.jumlah) || 0;
                     const harga = p?.harga_jual || 0;
                     return (
-                      <li key={l.key} className="tnum flex items-center justify-between gap-2 rounded-lg bg-white px-3 py-2 text-[13px] ring-1 ring-slate-200">
-                        <span className="min-w-0 flex-1 truncate font-bold">{p?.nama_produk}</span>
-                        <span className="shrink-0 text-slate-500">{qty} pcs × {formatRupiah(harga)}</span>
-                        <b className="shrink-0 text-emerald-700">{formatRupiah(qty * harga)}</b>
+                      <li key={l.key} className="tnum flex flex-col items-start justify-between gap-1 rounded-lg bg-white px-3 py-2 text-[13px] ring-1 ring-slate-200 sm:flex-row sm:items-center sm:gap-2">
+                        <span className="min-w-0 max-w-full flex-1 break-words font-bold sm:truncate">{p?.nama_produk}</span>
+                        <span className="max-w-full break-words text-slate-500 sm:shrink-0">{qty} pcs × {formatRupiah(harga)}</span>
+                        <b className="max-w-full break-words text-emerald-700 sm:shrink-0">{formatRupiah(qty * harga)}</b>
                       </li>
                     );
                   })}
@@ -253,7 +253,7 @@ export default function AddKonsinyasiModal({
             </div>
           </div>
 
-          <div className="flex gap-2 border-t border-slate-100 p-4">
+          <div className="flex shrink-0 gap-2 border-t border-slate-100 p-4">
             <button type="button" onClick={close} disabled={submitting} className="h-12 flex-1 rounded-lg bg-slate-100 text-sm font-bold text-slate-600 hover:bg-slate-200 disabled:opacity-50">
               Batal
             </button>

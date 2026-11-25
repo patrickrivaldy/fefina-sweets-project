@@ -151,7 +151,7 @@ export default function OpnamePage() {
               <button type="button" onClick={() => !busy && setShowForm(false)} aria-label="Tutup" className="rounded-lg p-2 text-slate-400 hover:bg-slate-100"><X size={18} /></button>
             </div>
             <form onSubmit={simpan} className="flex min-h-0 flex-1 flex-col">
-              <div className="flex-1 space-y-4 p-5">
+              <div className="nice-scroll min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-5">
                 {err && <p className="rounded-lg bg-red-50 p-3 text-[13px] font-semibold text-red-600">{err}</p>}
                 <Select label="Produk *" value={form.id_produk} onChange={(e) => setForm({ ...form, id_produk: e.target.value })} disabled={busy}
                   placeholder="Pilih produk…">
@@ -160,7 +160,7 @@ export default function OpnamePage() {
                 {selProduk && <p className="rounded-lg bg-[#eff4ff] p-3 text-sm">Stok sistem: <b className="tnum">{selProduk.stok} pcs</b></p>}
                 <div>
                   <label className="mb-1.5 block text-[13px] font-bold">Alasan selisih</label>
-                  <div className="grid grid-cols-3 gap-2">
+                  <div className="grid grid-cols-1 gap-2 min-[420px]:grid-cols-3">
                     {[["Hilang", "Hilang / selisih"], ["Rusak", "Rusak / basi"], ["Kadaluarsa", "Kadaluarsa"]].map(([v, l]) => (
                       <button key={v} type="button" onClick={() => setForm({ ...form, alasan: v })} disabled={busy}
                         className={`h-11 rounded-lg text-[13px] font-bold ${form.alasan === v ? "bg-emerald-700 text-white" : "bg-slate-100 text-slate-500"}`}>
@@ -181,7 +181,7 @@ export default function OpnamePage() {
                 <div><label className="mb-1.5 block text-[13px] font-bold">Keterangan *</label>
                   <input value={form.keterangan} onChange={(e) => setForm({ ...form, keterangan: e.target.value })} disabled={busy} placeholder="Opname mingguan etalase" className="h-11 w-full rounded-lg border border-slate-300 px-3.5 text-sm outline-none focus:border-emerald-700" /></div>
               </div>
-              <div className="flex gap-2 border-t border-slate-100 p-4">
+              <div className="flex shrink-0 gap-2 border-t border-slate-100 p-4">
                 <button type="button" onClick={() => setShowForm(false)} disabled={busy} className="h-12 flex-1 rounded-lg bg-slate-100 text-sm font-bold text-slate-600">Batal</button>
                 <button type="submit" disabled={busy} className="h-12 flex-[2] rounded-lg bg-emerald-700 text-sm font-bold text-white hover:bg-emerald-800">{busy ? "Menyimpan…" : "Simpan Opname"}</button>
               </div>

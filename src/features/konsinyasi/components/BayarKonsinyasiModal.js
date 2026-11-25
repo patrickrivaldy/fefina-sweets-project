@@ -39,7 +39,7 @@ export default function BayarKonsinyasiModal({
 
   return (
     <div className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-950/45 p-4">
-      <form onSubmit={submit} className="w-full max-w-md rounded-2xl bg-white p-5 shadow-2xl">
+      <form onSubmit={submit} className="max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto overscroll-contain rounded-2xl bg-white p-5 shadow-2xl">
         <div className="flex items-start justify-between gap-2">
           <div>
             <h2 className="text-base font-bold">Catat Pembayaran</h2>
@@ -51,7 +51,7 @@ export default function BayarKonsinyasiModal({
         </div>
         <p className="mt-2 rounded-lg bg-[#eff4ff] p-3 text-sm">Sisa tagihan: <b className="tnum text-emerald-700">{formatRupiah(sisa)}</b></p>
         {err && <p className="mt-3 rounded-lg bg-red-50 p-3 text-[13px] font-semibold text-red-600">{err}</p>}
-        <div className="mt-3 grid grid-cols-2 gap-2.5">
+        <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
           <div>
             <label className="mb-1.5 block text-[13px] font-bold">Nominal (Rp) *</label>
             <RupiahInput value={nominal} onChange={setNominal} disabled={submitting} placeholder="100.000" autoFocus

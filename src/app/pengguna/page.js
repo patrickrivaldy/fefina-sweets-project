@@ -298,12 +298,12 @@ export default function PenggunaPage() {
         ) : (
           <div className="grid items-start gap-3 sm:grid-cols-2">
             {filtered.map((row) => (
-              <article key={row.id_pengguna} className="rounded-xl bg-white p-4 shadow-sm ring-1 ring-slate-200/70">
-                <div className="flex items-start gap-3">
+              <article key={row.id_pengguna} className="min-w-0 rounded-xl bg-white p-4 shadow-sm ring-1 ring-slate-200/70">
+                <div className="flex flex-wrap items-start gap-3 sm:flex-nowrap">
                   <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-700 text-sm font-extrabold text-white">
                     {row.nama_lengkap?.charAt(0)?.toUpperCase() || "U"}
                   </span>
-                  <div className="min-w-0 flex-1 leading-tight">
+                  <div className="min-w-0 flex-1 basis-[calc(100%-4rem)] leading-tight sm:basis-auto">
                     <p className="truncate text-sm font-bold">{row.nama_lengkap}</p>
                     <p className="truncate font-mono text-xs text-slate-500">@{row.username}</p>
                     <p className={`mt-1 flex items-center gap-1 text-[11px] ${row.auth_id ? "text-emerald-700" : "text-amber-600"}`}>
@@ -315,7 +315,7 @@ export default function PenggunaPage() {
                       </p>
                     )}
                   </div>
-                  <div className="flex shrink-0 flex-col items-end gap-2">
+                  <div className="flex w-full shrink-0 items-center justify-between gap-2 sm:w-auto sm:flex-col sm:items-end">
                     <Badge tone={row.role_akses === "Admin" ? "green" : row.role_akses === "Owner" ? "yellow" : "blue"} dot={false}>
                       {row.role_akses || "Kasir"}
                     </Badge>
@@ -327,7 +327,7 @@ export default function PenggunaPage() {
                           disabled={busy}
                           aria-label={`Setujui ${row.nama_lengkap}`}
                           title="Setujui akun"
-                          className="rounded-lg p-2 text-emerald-700 hover:bg-emerald-50 disabled:opacity-50"
+                          className="rounded-lg p-3.5 text-emerald-700 hover:bg-emerald-50 disabled:opacity-50 sm:p-2"
                         >
                           <CheckCircle2 size={15} />
                         </button>
@@ -337,7 +337,7 @@ export default function PenggunaPage() {
                         onClick={() => openEdit(row)}
                         disabled={busy}
                         aria-label={`Ubah ${row.nama_lengkap}`}
-                        className="rounded-lg p-2 text-slate-400 hover:bg-emerald-50 hover:text-emerald-700 disabled:opacity-50"
+                        className="rounded-lg p-3.5 text-slate-400 hover:bg-emerald-50 hover:text-emerald-700 disabled:opacity-50 sm:p-2"
                       >
                         <Pencil size={15} />
                       </button>
@@ -346,7 +346,7 @@ export default function PenggunaPage() {
                         onClick={() => hapus(row)}
                         disabled={busy}
                         aria-label={`Nonaktifkan ${row.nama_lengkap}`}
-                        className="rounded-lg p-2 text-slate-400 hover:bg-red-50 hover:text-red-600 disabled:opacity-50"
+                        className="rounded-lg p-3.5 text-slate-400 hover:bg-red-50 hover:text-red-600 disabled:opacity-50 sm:p-2"
                       >
                         <Trash2 size={15} />
                       </button>
@@ -361,7 +361,7 @@ export default function PenggunaPage() {
 
       {showForm && (
         <div className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-950/45 p-4">
-          <form onSubmit={simpan} className="max-h-[92vh] w-full max-w-md overflow-y-auto rounded-2xl bg-white p-5 shadow-2xl">
+          <form onSubmit={simpan} className="max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto overscroll-contain rounded-2xl bg-white p-5 shadow-2xl">
             <h2 className="text-base font-bold">{editing ? "Ubah Pengguna" : "Tautkan Pengguna"}</h2>
             <p className="mt-1 text-xs leading-relaxed text-slate-500">
               Akun harus sudah dibuat di Supabase Authentication. Masukkan UID Auth agar profil dapat dikenali aplikasi.

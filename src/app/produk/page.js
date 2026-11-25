@@ -244,12 +244,12 @@ export default function ProdukPage() {
   return (
     <DashboardLayout>
       {toast && (
-        <div className="fixed right-5 top-20 z-[100]">
-          <div className={`flex min-w-[300px] items-center gap-2.5 rounded-xl px-4 py-3.5 shadow-lg ring-1 ${toast.type === "success" ? "bg-emerald-700 text-white ring-emerald-800" : toast.type === "warn" ? "bg-amber-500 text-white ring-amber-600" : "bg-red-600 text-white ring-red-700"}`}>
+        <div className="fixed inset-x-3 top-20 z-[100] sm:left-auto sm:right-5 sm:max-w-md">
+          <div className={`flex min-w-0 items-center gap-2.5 rounded-xl px-4 py-3.5 shadow-lg ring-1 sm:min-w-[300px] ${toast.type === "success" ? "bg-emerald-700 text-white ring-emerald-800" : toast.type === "warn" ? "bg-amber-500 text-white ring-amber-600" : "bg-red-600 text-white ring-red-700"}`}>
             <span className="flex h-6 w-6 items-center justify-center rounded-full bg-white/20">
               <Check size={14} strokeWidth={3} />
             </span>
-            <p className="flex-1 text-[13px] font-bold">{toast.message}</p>
+            <p className="min-w-0 flex-1 break-words text-[13px] font-bold">{toast.message}</p>
             <button type="button" onClick={() => setToast(null)} className="text-white/70 hover:text-white">✕</button>
           </div>
         </div>
@@ -268,7 +268,7 @@ export default function ProdukPage() {
               Pantau HPP, margin, dan ketersediaan barang secara real-time.
             </p>
           </div>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2 sm:shrink-0">
             <button type="button" onClick={exportCsv} disabled={!filtered.length} className="flex h-12 items-center gap-2 rounded-lg bg-white px-4 text-sm font-bold text-slate-700 ring-1 ring-slate-300 hover:bg-slate-50 disabled:opacity-40">
               <Download size={16} /> Ekspor Excel
             </button>
@@ -279,7 +279,7 @@ export default function ProdukPage() {
         </div>
 
         {/* Metrik */}
-        <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+        <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 xl:grid-cols-4">
           <div className="rounded-xl bg-white p-5 shadow-sm ring-1 ring-slate-200/70">
             <div className="flex items-start justify-between">
               <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Total SKU Terdaftar</p>
@@ -418,10 +418,10 @@ export default function ProdukPage() {
                           </td>
                           <td className="px-5 py-2.5">
                             <div className="flex justify-end gap-1">
-                              <button type="button" onClick={() => { setSelected(p); setShowEdit(true); }} aria-label="Ubah" className="rounded-lg p-2 text-slate-400 hover:bg-emerald-50 hover:text-emerald-700">
+                              <button type="button" onClick={() => { setSelected(p); setShowEdit(true); }} aria-label="Ubah" className="rounded-lg p-3.5 text-slate-400 hover:bg-emerald-50 hover:text-emerald-700 sm:p-2">
                                 <Pencil size={15} />
                               </button>
-                              <button type="button" onClick={() => handleDelete(p)} aria-label="Nonaktifkan" className="rounded-lg p-2 text-slate-400 hover:bg-red-50 hover:text-red-600">
+                              <button type="button" onClick={() => handleDelete(p)} aria-label="Nonaktifkan" className="rounded-lg p-3.5 text-slate-400 hover:bg-red-50 hover:text-red-600 sm:p-2">
                                 <Trash2 size={15} />
                               </button>
                             </div>
@@ -436,7 +436,7 @@ export default function ProdukPage() {
                 <p>
                   Menampilkan {(safePage - 1) * PER_PAGE + 1}–{Math.min(safePage * PER_PAGE, filtered.length)} dari {filtered.length} produk
                 </p>
-                <div className="flex items-center gap-1">
+                <div className="flex flex-wrap items-center gap-1">
                   <button type="button" disabled={safePage <= 1} onClick={() => setPage(safePage - 1)} aria-label="Sebelumnya" className="rounded-lg p-2 hover:bg-slate-100 disabled:opacity-30">
                     <ChevronLeft size={15} />
                   </button>

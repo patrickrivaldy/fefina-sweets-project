@@ -143,7 +143,7 @@ export default function CatatPengeluaranPage() {
                   </div>
                 </div>
               )}
-              <div className="grid grid-cols-2 gap-2.5">
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                 <div>
                   <label className="mb-1.5 block text-[13px] font-bold">Nominal (Rp) *</label>
                   <RupiahInput value={form.nominal} onChange={(v) => setForm({ ...form, nominal: v })} disabled={busy} placeholder="50.000" className="tnum h-11 w-full rounded-lg border border-slate-300 px-3.5 text-right text-sm font-bold outline-none placeholder:text-slate-400 focus:border-emerald-700 focus:ring-[3px] focus:ring-emerald-600/15" />
@@ -179,7 +179,7 @@ export default function CatatPengeluaranPage() {
                 <p className="tnum mt-2 text-xs text-slate-500">Total tampil: <b className="text-red-600">- {formatRupiah(totalTampil)}</b></p>
               )}
             </div>
-            <div className="nice-scroll max-h-[520px] overflow-y-auto">
+            <div className="nice-scroll max-h-[520px] overflow-auto">
               {loading ? (
                 <p className="p-10 text-center text-sm text-slate-400">Memuat…</p>
               ) : error ? (
@@ -187,7 +187,7 @@ export default function CatatPengeluaranPage() {
               ) : filtered.length === 0 ? (
                 <div className="p-4"><EmptyState icon={<Wallet size={24} />} title="Kosong" message={q ? "Tidak ada yang cocok." : "Belum ada pengeluaran tercatat."} /></div>
               ) : (
-                <table className="w-full text-left">
+                <table className="w-full min-w-[440px] text-left sm:min-w-0">
                   <thead className="sticky top-0 bg-slate-50/95 text-[11px] uppercase tracking-wider text-slate-500 backdrop-blur">
                     <tr>
                       <th className="px-5 py-2.5 font-bold">Keterangan</th>

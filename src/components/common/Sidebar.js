@@ -99,8 +99,8 @@ export default function Sidebar({ mobileOpen, onClose }) {
   };
 
   const body = (
-    <div className="flex h-full flex-col">
-      <div className="flex h-16 items-center gap-2.5 px-5">
+    <div className="flex h-full min-h-0 flex-col">
+      <div className="flex h-16 shrink-0 items-center gap-2.5 px-5">
         <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-700 text-white">
           <Store size={19} strokeWidth={2.2} />
         </span>
@@ -129,7 +129,7 @@ export default function Sidebar({ mobileOpen, onClose }) {
         </p>
       </nav>
 
-      <div className="p-4">
+      <div className="shrink-0 p-4">
         <button
           type="button"
           onClick={logout}
@@ -158,9 +158,9 @@ export default function Sidebar({ mobileOpen, onClose }) {
             role="dialog"
             aria-modal="true"
             aria-label="Menu navigasi"
-            className="absolute inset-y-0 left-0 w-[min(18rem,88vw)] bg-white shadow-2xl"
+            className="absolute inset-y-0 left-0 flex w-[min(18rem,88vw)] flex-col bg-white shadow-2xl"
           >
-            <div className="flex h-14 justify-end p-1.5">
+            <div className="flex h-14 shrink-0 justify-end p-1.5">
               <button
                 type="button"
                 onClick={onClose}
@@ -170,7 +170,7 @@ export default function Sidebar({ mobileOpen, onClose }) {
                 <X size={18} />
               </button>
             </div>
-            <div className="h-[calc(100%-48px)]">{body}</div>
+            <div className="min-h-0 flex-1 pb-[env(safe-area-inset-bottom)]">{body}</div>
           </aside>
         </div>
       )}

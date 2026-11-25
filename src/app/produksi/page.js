@@ -227,7 +227,7 @@ export default function ProduksiPage() {
           }
         />
 
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 lg:grid-cols-3">
           <div className="rounded-xl bg-white p-4 shadow-sm ring-1 ring-slate-200/70 sm:p-5">
             <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Produk Beresep</p>
             <p className="tnum mt-1 break-words text-2xl font-bold">{loading ? "…" : new Set(resep.map((x) => x.id_produk)).size} <span className="text-sm font-semibold text-slate-400">/ {produk.length}</span></p>
@@ -273,13 +273,13 @@ export default function ProduksiPage() {
 
         <div className="grid items-start gap-4 xl:grid-cols-2">
           <section className="rounded-xl bg-white p-5 shadow-sm ring-1 ring-slate-200/70">
-            <div className="flex items-start justify-between gap-2">
+            <div className="flex flex-col items-start justify-between gap-2 sm:flex-row">
               <div>
                 <h2 className="text-[15px] font-bold">Resep {selProduk?.nama_produk || ""}</h2>
                 <p className="mt-0.5 text-xs text-slate-500">Takaran bahan untuk bikin 1 pcs {selProduk?.nama_produk || "produk"} • Modal aktual <b className="tnum text-emerald-700">{formatRupiah(modalSel)}</b></p>
                 <p className="mt-1 text-[11px] text-slate-400">Cara baca: &quot;2 kilogram untuk 1 pcs&quot; = untuk bikin 1 bungkus {selProduk?.nama_produk || "produk"} butuh 2 kg bahan.</p>
               </div>
-              <div className="flex shrink-0 gap-1.5">
+              <div className="flex max-w-full shrink-0 flex-wrap gap-1.5">
                 <button type="button" onClick={load} disabled={loading} title="Muat ulang data" className="flex h-10 items-center gap-1.5 rounded-lg bg-[#eff4ff] px-3.5 text-xs font-bold text-slate-600 hover:bg-slate-200 disabled:opacity-40">
                   <RotateCcw size={14} /> {loading ? "…" : "Refresh"}
                 </button>
@@ -332,7 +332,7 @@ export default function ProduksiPage() {
                   </p>
                 <ul className="mt-2 space-y-1.5">
                   {batchSel.slice(0, 5).map((b) => (
-                    <li key={b.id_batch_produk} className="tnum flex items-center justify-between rounded-lg bg-slate-50 px-3 py-2 text-xs ring-1 ring-slate-100">
+                    <li key={b.id_batch_produk} className="tnum flex flex-col gap-1 rounded-lg bg-slate-50 px-3 py-2 text-xs ring-1 ring-slate-100 sm:flex-row sm:items-center sm:justify-between">
                       <span className="font-bold">{b.stok_sisa} pcs • HPP terkunci {formatRupiah(b.hpp_produksi)}</span>
                       <span className="text-slate-500">{b.tanggal_kadaluarsa ? `exp ${formatTanggal(b.tanggal_kadaluarsa)}` : formatTanggal(b.tanggal_produksi)}</span>
                     </li>
@@ -348,8 +348,8 @@ export default function ProduksiPage() {
               <h2 className="flex items-center gap-2 text-[15px] font-bold"><Factory size={16} className="text-emerald-700" /> Riwayat Produksi</h2>
               <p className="mt-0.5 text-xs text-slate-500">Log dapur — bahan terpotong otomatis (FIFO).</p>
             </div>
-            <div className="nice-scroll max-h-[420px] overflow-y-auto">
-              <table className="w-full text-left">
+            <div className="nice-scroll max-h-[420px] overflow-auto">
+              <table className="w-full min-w-[440px] text-left sm:min-w-0">
                 <thead className="sticky top-0 bg-slate-50/95 text-[11px] uppercase tracking-wider text-slate-500 backdrop-blur">
                   <tr><th className="px-5 py-2.5 font-bold">Tanggal</th><th className="px-3 py-2.5 font-bold">Produk</th><th className="px-3 py-2.5 text-right font-bold">Jumlah</th></tr>
                 </thead>
@@ -371,7 +371,7 @@ export default function ProduksiPage() {
 
       {showResep && (
         <div className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-950/45 p-4">
-          <form onSubmit={simpanResep} className="w-full max-w-md rounded-2xl bg-white p-5 shadow-2xl">
+          <form onSubmit={simpanResep} className="max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto overscroll-contain rounded-2xl bg-white p-5 shadow-2xl">
             <h2 className="text-base font-bold">{editResep ? "Ubah Takaran" : "Tambah Bahan ke Resep"}</h2>
             <p className="mt-0.5 text-xs text-slate-500">Untuk {selProduk?.nama_produk || "produk terpilih"} • takaran per 1 pcs</p>
             {err && <p className="mt-3 rounded-lg bg-red-50 p-3 text-[13px] font-semibold text-red-600">{err}</p>}
@@ -398,7 +398,7 @@ export default function ProduksiPage() {
               </div>
               {modeResep === "kuali" ? (
                 <div className="rounded-xl bg-[#eff4ff]/70 p-3 ring-1 ring-slate-100">
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                     <div><label className="mb-1 block text-[11px] font-bold text-slate-600">Takaran 1 kuali{resepSatuan ? ` (${resepSatuan})` : ""} *</label>
                       <input type="number" min="0" step="any" value={kalk.takaran} onChange={(e) => setKalk({ ...kalk, takaran: e.target.value })} disabled={busy} placeholder="1000" className="tnum h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-right text-sm font-bold outline-none focus:border-emerald-700" /></div>
                     <div><label className="mb-1 block text-[11px] font-bold text-slate-600">1 kuali jadi berapa pcs? *</label>
@@ -444,7 +444,7 @@ export default function ProduksiPage() {
               <button type="button" onClick={() => !busy && setShowProd(false)} aria-label="Tutup" className="rounded-lg p-2 text-slate-400 hover:bg-slate-100"><X size={18} /></button>
             </div>
             <form onSubmit={simpanProduksi} className="flex min-h-0 flex-1 flex-col">
-              <div className="flex-1 space-y-4 p-5">
+              <div className="nice-scroll min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-5">
                 {err && <p className="rounded-lg bg-red-50 p-3 text-[13px] font-semibold text-red-600">{err}</p>}
                 <div>
                   <span className="mb-1.5 block text-[13px] font-bold">Cara Hitung</span>
@@ -459,7 +459,7 @@ export default function ProduksiPage() {
                 </div>
                 {modeMasak === "kuali" ? (
                   <div>
-                    <div className="grid grid-cols-2 gap-2.5">
+                    <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                       <div><label className="mb-1.5 block text-[13px] font-bold">Masak berapa kuali? *</label>
                         <input type="number" min="0" step="any" value={kuali.count} onChange={(e) => setKuali({ ...kuali, count: e.target.value })} disabled={busy} placeholder="1" autoFocus className="tnum h-12 w-full rounded-lg border border-slate-300 px-4 text-right text-base font-bold outline-none focus:border-emerald-700" /></div>
                       <div><label className="mb-1.5 block text-[13px] font-bold">1 kuali jadi berapa pcs? *</label>
@@ -482,14 +482,14 @@ export default function ProduksiPage() {
                 {pcsEfektif > 0 && (
                   <p className="rounded-lg bg-emerald-50/70 p-3 text-sm ring-1 ring-emerald-100">Modal terkunci: <b className="tnum text-emerald-700">{formatRupiah(modalSel * pcsEfektif)}</b> <span className="text-slate-500">({formatRupiah(modalSel)} × {pcsEfektif.toLocaleString("id-ID")})</span></p>
                 )}
-                <div className="grid grid-cols-2 gap-2.5">
+                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                   <div><label className="mb-1.5 block text-[13px] font-bold">Tanggal</label>
                     <input type="date" value={prodForm.tanggal} onChange={(e) => setProdForm({ ...prodForm, tanggal: e.target.value })} disabled={busy} className="h-11 w-full rounded-lg border border-slate-300 px-3.5 text-sm outline-none focus:border-emerald-700" /></div>
                   <div><label className="mb-1.5 block text-[13px] font-bold">Kadaluarsa</label>
                     <input type="date" value={prodForm.tanggal_kadaluarsa} onChange={(e) => setProdForm({ ...prodForm, tanggal_kadaluarsa: e.target.value })} disabled={busy} className="h-11 w-full rounded-lg border border-slate-300 px-3.5 text-sm outline-none focus:border-emerald-700" /></div>
                 </div>
               </div>
-              <div className="flex gap-2 border-t border-slate-100 p-4">
+              <div className="flex shrink-0 gap-2 border-t border-slate-100 p-4">
                 <button type="button" onClick={() => setShowProd(false)} disabled={busy} className="h-12 flex-1 rounded-lg bg-slate-100 text-sm font-bold text-slate-600">Batal</button>
                 <button
                   type="submit"

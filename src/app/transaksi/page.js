@@ -364,10 +364,10 @@ export default function TransaksiPage() {
 
       {detail && (
         <div className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/45 p-4">
-          <div className="max-h-[92vh] w-full max-w-sm overflow-y-auto rounded-2xl bg-white p-5 shadow-2xl">
+          <div className="max-h-[calc(100dvh-2rem)] w-full max-w-sm overflow-y-auto overscroll-contain rounded-2xl bg-white p-5 shadow-2xl">
             <div className="flex items-start justify-between gap-2">
               <div>
-                <p className="font-mono text-xs font-bold">#{detail.id_transaksi}</p>
+                <p className="break-all font-mono text-xs font-bold">#{detail.id_transaksi}</p>
                 <p className="text-[11px] text-slate-500">{formatTanggal(detail.tanggal_transaksi, true)} • {detail.metode_pembayaran}</p>
               </div>
               <button type="button" onClick={() => setDetail(null)} aria-label="Tutup" className="rounded-lg bg-slate-100 p-2 text-slate-500"><X size={16} /></button>

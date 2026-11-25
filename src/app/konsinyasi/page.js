@@ -589,7 +589,7 @@ export default function KonsinyasiPage() {
               Pantau stok titipan mitra, verifikasi barang laku, dan percepat penagihan bagi hasil.
             </p>
           </div>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2 sm:shrink-0">
             <button type="button" onClick={() => window.print()} className="flex h-12 items-center gap-2 rounded-lg bg-white px-4 text-sm font-bold text-slate-700 ring-1 ring-slate-300 hover:bg-slate-50">
               <Download size={16} /> Rekap PDF / Excel
             </button>
@@ -605,7 +605,7 @@ export default function KonsinyasiPage() {
             <b>Fitur cicilan & jatuh tempo nonaktif.</b> Jalankan ulang <span className="font-mono">db-draft.md</span> di SQL Editor Supabase untuk mengaktifkannya.
           </div>
         )}
-        <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+        <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 xl:grid-cols-4">
           {[
             ["Mitra Titip Aktif", `${m.mitraAktif}`, "Toko Mitra", <Store key="s" size={16} />, `${belumCount} nota berjalan`],
             ["Nilai Barang Dititip", formatRupiah(m.nilaiTitip), "", <Boxes key="b" size={16} />, `${m.totalPcsTitip} pcs tersebar`],
@@ -642,7 +642,7 @@ export default function KonsinyasiPage() {
                 <span className={`rounded-full px-1.5 text-[11px] ${tab === v ? "bg-white/20" : "bg-slate-100"}`}>{n}</span>
               </button>
             ))}
-            <div className="ml-auto flex gap-1.5">
+            <div className="ml-auto flex max-w-full flex-wrap gap-1.5">
               {["Semua", ...STATUS_PEMBAYARAN].map((s) => (
                 <button key={s} type="button" onClick={() => setFilter(s)} className={`h-9 rounded-lg px-3 text-xs font-bold ${filter === s ? "bg-emerald-700 text-white" : "bg-slate-100 text-slate-500"}`}>
                   {s}{s === "Belum Lunas" && ` (${belumCount})`}{s === "Lunas" && ` (${lunasCount})`}
@@ -758,9 +758,9 @@ export default function KonsinyasiPage() {
                           const pc = t > 0 ? Math.round((lk / t) * 100) : 0;
                           return (
                             <div key={d.id_detail_kns}>
-                              <div className="flex items-center justify-between gap-2 text-xs">
-                                <p className="min-w-0 flex-1 truncate font-bold">{d.produk?.nama_produk}</p>
-                                <p className="tnum shrink-0 font-bold text-emerald-700">
+                              <div className="flex flex-col items-start justify-between gap-1 text-xs sm:flex-row sm:items-center sm:gap-2">
+                                <p className="min-w-0 max-w-full flex-1 break-words font-bold sm:truncate">{d.produk?.nama_produk}</p>
+                                <p className="tnum max-w-full font-bold text-emerald-700 sm:shrink-0">
                                   {lk} Laku <span className="font-medium text-slate-500">/ {t} (Sisa {ss})</span>
                                 </p>
                               </div>
@@ -785,14 +785,14 @@ export default function KonsinyasiPage() {
                         if (!fiturMigrasi || (+c.total_tagihan || 0) === 0) return null;
                         return (
                           <div className="mt-3 rounded-lg bg-white p-3 ring-1 ring-slate-200">
-                            <div className="flex items-center justify-between text-xs">
+                            <div className="flex flex-col gap-1 text-xs sm:flex-row sm:items-center sm:justify-between">
                               <p className="font-bold">Cicilan: <span className="tnum text-emerald-700">{formatRupiah(dibayar)}</span> <span className="font-medium text-slate-400">({cicil.length}x)</span></p>
                               <p className="font-bold">Sisa: <span className={`tnum ${sisa > 0 ? "text-red-600" : "text-emerald-700"}`}>{formatRupiah(sisa)}</span></p>
                             </div>
                             {cicil.length > 0 && (
                               <ul className="mt-1.5 space-y-1">
                                 {cicil.slice(0, 3).map((b) => (
-                                  <li key={b.id_pembayaran} className="tnum flex justify-between text-[11px] text-slate-500">
+                                  <li key={b.id_pembayaran} className="tnum flex flex-wrap justify-between gap-x-2 text-[11px] text-slate-500">
                                     <span>{formatTanggal(b.tanggal, true)}</span><span className="font-bold text-slate-600">{formatRupiah(b.nominal)}</span>
                                   </li>
                                 ))}
