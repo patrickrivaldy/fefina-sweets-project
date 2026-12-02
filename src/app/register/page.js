@@ -31,42 +31,14 @@ export default function RegisterPage() {
     if (form.password.length < 6) return setErr("Password minimal 6 karakter.");
     setBusy(true);
     try {
-      const { data, error } = await supabase.auth.signUp({ email, password: form.password });
+      const { data, error } = await supabase.auth.signUp({ email, password: form.password, options: { data: { nama_lengkap: nama, username } } });
       if (error) {
         if (/already registered|already exists|duplicate/i.test(error.message))
           throw new Error("Email ini sudah terdaftar. Langsung masuk atau pakai email lain.");
         throw new Error(error.message);
       }
-      const uid = data.user?.id;
-      if (!uid) throw new Error("Akun gagal dibuat. Coba lagi.");
-      // Kolom password pada skema lama bersifat NOT NULL. Nilai acak ini hanya
-      // kompatibilitas data profil, bukan password login; autentikasi tetap di Supabase Auth.
-      const legacyPlaceholder = globalThis.crypto?.randomUUID?.();
-      if (!legacyPlaceholder) {
-        throw new Error("Browser tidak mendukung pembuatan ID aman. Perbarui browser lalu coba lagi.");
-      }
-
-      const { error: pErr } = await supabase.from("pengguna").insert([{
-        nama_lengkap: nama,
-        username,
-        email,
-        password: `legacy-${legacyPlaceholder}`,
-        auth_id: uid,
-        role_akses: "Kasir",
-        is_disetujui: false,
-        is_deleted: false,
-      }]);
-      if (pErr) {
-        // Supabase Auth mungkin sudah membuat akun, tetapi profil belum tersimpan.
-        // Akhiri sesi lokal agar akun yang belum memiliki profil tidak masuk ke dashboard.
-        if (data.session) await supabase.auth.signOut({ scope: "local" });
-        if (/duplicate|unique|already exists/i.test(pErr.message || "")) {
-          throw new Error("Username sudah dipakai. Akun autentikasi mungkin sudah dibuat; hubungi Admin untuk menautkan akun tersebut.");
-        }
-        if (/column|not-null|password|is_disetujui|email|policy|permission/i.test(pErr.message || "")) {
-          throw new Error("Profil belum dapat disimpan karena struktur atau izin database belum mendukung pendaftaran mandiri. Akun autentikasi mungkin sudah dibuat. Jangan ulangi pendaftaran dengan email yang sama; hubungi Admin untuk menautkan akun.");
-        }
-        throw new Error("Akun autentikasi mungkin sudah dibuat, tetapi profil belum tersimpan. Jangan ulangi pendaftaran dengan email yang sama; hubungi Admin.");
+      if (data.session) {
+        await supabase.auth.signOut({ scope: "local" });
       }
       setCekEmail(!data.session);
       setSukses(true);
@@ -98,7 +70,7 @@ export default function RegisterPage() {
               <CheckCircle2 size={44} className="mx-auto text-emerald-600" />
               <h2 className="mt-3 text-xl font-extrabold tracking-tight">Pendaftaran terkirim</h2>
               <p className="mt-1.5 text-[13px] leading-relaxed text-slate-500">
-                Akunmu aktif setelah <b>disetujui admin</b> di menu Pengguna.
+                Akunmu aktif setelah <b>disetujui Owner</b> di menu Pengguna.
                 {cekEmail && <> Cek email untuk <b>konfirmasi</b> dulu bila diminta.</>}
               </p>
               <Link href="/login" className="mt-5 flex h-12 w-full items-center justify-center rounded-xl bg-emerald-700 text-sm font-bold text-white hover:bg-emerald-800">
@@ -108,7 +80,7 @@ export default function RegisterPage() {
           ) : (
             <>
               <h2 className="text-2xl font-extrabold tracking-tight">Daftar</h2>
-              <p className="mt-1 text-[13px] text-slate-500">Isi data di bawah. Akun aktif setelah disetujui admin.</p>
+              <p className="mt-1 text-[13px] text-slate-500">Isi data di bawah. Akun aktif setelah disetujui Owner.</p>
               <form onSubmit={submit} className="mt-6 space-y-4">
                 <div>
                   <label htmlFor="nama" className="mb-1.5 block text-[13px] font-bold">Nama Lengkap</label>

@@ -25,32 +25,19 @@ export default function BahanPage() {
   const [editing, setEditing] = useState(null);
   const [form, setForm] = useState({ nama_bahan: "", satuan: "" });
   const [showBeli, setShowBeli] = useState(false);
-  const [beli, setBeli] = useState({ id_bahan: "", jumlah_beli: "", total_biaya: "", tanggal_kadaluarsa: "", tanggal_beli: todayWIB(), id_supplier: "" });
-  const [suppliers, setSuppliers] = useState([]);
-  const [adaSupplier, setAdaSupplier] = useState(true);
-  const [supBaru, setSupBaru] = useState("");
-  const [showSupBaru, setShowSupBaru] = useState(false);
+  const [beli, setBeli] = useState({ id_bahan: "", jumlah_beli: "", total_biaya: "", tanggal_kadaluarsa: "", tanggal_beli: todayWIB() });
   const [expandId, setExpandId] = useState(null);
 
   const load = async () => {
     setLoading(true);
-    const [b, r, t, s] = await Promise.all([
+    const [b, r, t] = await Promise.all([
       supabase.from("bahan_baku").select("*").eq("is_deleted", false).order("nama_bahan"),
-      supabase.from("riwayat_beli_bahan").select("*, bahan_baku(nama_bahan, satuan), supplier(nama_supplier)").order("tanggal_beli", { ascending: false }).limit(LIMITS.riwayatBeli),
+      supabase.from("riwayat_beli_bahan").select("*, bahan_baku(nama_bahan, satuan)").order("tanggal_beli", { ascending: false }).limit(LIMITS.riwayatBeli),
       supabase.from("batch_bahan_baku").select("*, bahan_baku(nama_bahan)").gt("stok_sisa", 0).order("tanggal_kadaluarsa", { ascending: true, nullsFirst: false }).limit(LIMITS.batchAktif),
-      supabase.from("supplier").select("id_supplier, nama_supplier").eq("is_deleted", false).order("nama_supplier"),
     ]);
     if (!b.error) setBahan(b.data || []);
     if (!r.error) setRiwayat(r.data || []);
-    else if (/column|supplier/i.test(r.error.message || "")) {
-      // db-draft.md BAGIAN 2 belum dijalankan penuh → muat riwayat tanpa supplier
-      setAdaSupplier(false);
-      const retry = await supabase.from("riwayat_beli_bahan").select("*, bahan_baku(nama_bahan, satuan)").order("tanggal_beli", { ascending: false }).limit(LIMITS.riwayatBeli);
-      if (!retry.error) setRiwayat(retry.data || []);
-    }
     if (!t.error) setBatch(t.data || []);
-    if (!s.error) setSuppliers(s.data || []);
-    else setAdaSupplier(false);
     setLoading(false);
   };
 
@@ -114,35 +101,16 @@ export default function BahanPage() {
         tanggal_kadaluarsa: beli.tanggal_kadaluarsa || null,
         tanggal_beli: beli.tanggal_beli ? wibDateTime(beli.tanggal_beli) : new Date().toISOString(),
       };
-      if (adaSupplier && beli.id_supplier) payload.id_supplier = beli.id_supplier;
       let ins = await supabase.from("riwayat_beli_bahan").insert([payload]);
-      if (ins.error && /column|supplier/i.test(ins.error.message || "")) {
-        delete payload.id_supplier;
-        setAdaSupplier(false);
-        ins = await supabase.from("riwayat_beli_bahan").insert([payload]);
-      }
       if (ins.error) throw new Error(ins.error.message);
-      setBeli({ id_bahan: "", jumlah_beli: "", total_biaya: "", tanggal_kadaluarsa: "", tanggal_beli: todayWIB(), id_supplier: "" });
+      setBeli({ id_bahan: "", jumlah_beli: "", total_biaya: "", tanggal_kadaluarsa: "", tanggal_beli: todayWIB() });
       setShowBeli(false);
       await load();
     } catch (e2) { setErr(e2.message || "Gagal menyimpan pembelian."); }
     finally { setBusy(false); }
   };
 
-  const tambahSupplier = async () => {
-    const nama = supBaru.trim();
-    if (!nama || busy) return;
-    setBusy(true);
-    try {
-      const { data, error } = await supabase.from("supplier").insert([{ nama_supplier: nama }]).select("id_supplier, nama_supplier").single();
-      if (error) throw new Error(error.message);
-      setSuppliers((prev) => [...prev, data].sort((a, b) => a.nama_supplier.localeCompare(b.nama_supplier)));
-      setBeli({ ...beli, id_supplier: data.id_supplier });
-      setSupBaru("");
-      setShowSupBaru(false);
-    } catch (e2) { setErr(e2.message || "Gagal menambah supplier."); }
-    finally { setBusy(false); }
-  };
+
 
   const batchOf = (id) => batch.filter((x) => x.id_bahan === id);
   const beliBahan = bahan.find((x) => x.id_bahan === beli.id_bahan);
@@ -259,8 +227,7 @@ export default function BahanPage() {
               <table className="w-full min-w-[720px] text-left">
                 <thead><tr className="bg-slate-50/80 text-[11px] uppercase tracking-wider text-slate-500">
                   <th className="px-5 py-3 font-bold">Tanggal</th><th className="px-4 py-3 font-bold">Bahan</th>
-                  {adaSupplier && <th className="px-4 py-3 font-bold">Supplier</th>}
-                  <th className="px-4 py-3 text-right font-bold">Jumlah</th><th className="px-4 py-3 text-right font-bold">Total Biaya</th>
+                  <th className="px-4 py-3 font-bold">Jumlah</th><th className="px-4 py-3 text-right font-bold">Total Biaya</th>
                   <th className="px-5 py-3 text-right font-bold">Kadaluarsa</th>
                 </tr></thead>
                 <tbody>
@@ -268,16 +235,15 @@ export default function BahanPage() {
                     <tr key={r.id_pembelian} className="border-t border-slate-100 hover:bg-slate-50/60">
                       <td className="whitespace-nowrap px-5 py-2.5 text-xs text-slate-500">{formatTanggal(r.tanggal_beli, true)}</td>
                       <td className="px-4 py-2.5 text-[13px] font-bold">{r.bahan_baku?.nama_bahan}</td>
-                      {adaSupplier && <td className="whitespace-nowrap px-4 py-2.5 text-xs text-slate-500">{r.supplier?.nama_supplier || "-"}</td>}
                       <td className="tnum whitespace-nowrap px-4 py-2.5 text-right text-[13px]">{formatSatuanOtomatis(r.jumlah_beli, r.bahan_baku?.satuan)}</td>
                       <td className="tnum whitespace-nowrap px-4 py-2.5 text-right text-[13px] font-bold text-emerald-700">{formatRupiah(r.total_biaya)}</td>
                       <td className="whitespace-nowrap px-5 py-2.5 text-right text-xs text-slate-500">{r.tanggal_kadaluarsa ? formatTanggal(r.tanggal_kadaluarsa) : "-"}</td>
                     </tr>
                   ))}
-                  {riwayat.length === 0 && !loading && <tr><td colSpan={adaSupplier ? 6 : 5} className="px-5 py-10 text-center text-sm text-slate-400">Belum ada pembelian.</td></tr>}
+                  {riwayat.length === 0 && !loading && <tr><td colSpan={5} className="px-5 py-10 text-center text-sm text-slate-400">Belum ada pembelian.</td></tr>}
                   {riwayat.length > 0 && (
                     <tr className="border-t-2 border-slate-200 bg-slate-50/70 text-sm font-bold">
-                      <td colSpan={adaSupplier ? 4 : 3} className="px-5 py-3">TOTAL</td>
+                      <td colSpan={3} className="px-5 py-3">TOTAL</td>
                       <td className="tnum whitespace-nowrap px-4 py-3 text-right text-emerald-700">{formatRupiah(riwayat.reduce((s, r) => s + (+r.total_biaya || 0), 0))}</td>
                       <td className="px-5 py-3" />
                     </tr>
@@ -334,28 +300,6 @@ export default function BahanPage() {
                   placeholder="Pilih bahan…">
                   {bahan.map((x) => <option key={x.id_bahan} value={x.id_bahan}>{x.nama_bahan} (stok {formatSatuanOtomatis(x.stok_bahan, x.satuan)})</option>)}
                 </Select>
-                {adaSupplier && (
-                  <div>
-                    <div className="mb-1.5 flex items-center justify-between">
-                      <label className="block text-[13px] font-bold">Supplier <span className="font-medium text-slate-400">(opsional)</span></label>
-                      <button type="button" onClick={() => setShowSupBaru((v) => !v)} disabled={busy} className="text-xs font-bold text-emerald-700 hover:underline">
-                        {showSupBaru ? "Tutup" : "+ Baru"}
-                      </button>
-                    </div>
-                    {showSupBaru ? (
-                      <div className="flex gap-2">
-                        <input value={supBaru} onChange={(e) => setSupBaru(e.target.value)} disabled={busy} placeholder="Nama supplier…" className="h-11 min-w-0 flex-1 rounded-lg border border-slate-300 px-3.5 text-sm outline-none focus:border-emerald-700" />
-                        <button type="button" onClick={tambahSupplier} disabled={busy || !supBaru.trim()} className="h-11 shrink-0 rounded-lg bg-emerald-700 px-4 text-[13px] font-bold text-white hover:bg-emerald-800 disabled:opacity-50">
-                          Tambah
-                        </button>
-                      </div>
-                    ) : (
-                      <Select value={beli.id_supplier} onChange={(e) => setBeli({ ...beli, id_supplier: e.target.value })} disabled={busy} placeholder="Pilih supplier…">
-                        {suppliers.map((s) => <option key={s.id_supplier} value={s.id_supplier}>{s.nama_supplier}</option>)}
-                      </Select>
-                    )}
-                  </div>
-                )}
                 <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                   <div><label className="mb-1.5 block text-[13px] font-bold">Jumlah{beliSatuan ? ` (${beliSatuan})` : ""} *</label>
                     <div className="flex h-11 items-center gap-1.5 rounded-lg border border-slate-300 px-3.5 focus-within:border-emerald-700">

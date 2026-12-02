@@ -8,9 +8,9 @@ import Badge from "@/components/ui/Badge";
 import { supabase } from "@/config/supabase";
 import { Users, Plus, Pencil, Trash2, Link2, CheckCircle2 } from "lucide-react";
 
-const ROLES = ["Admin", "Kasir", "Owner"];
+const ROLES = ["Owner", "Kasir"];
 const PROFILE_FIELDS =
-  "id_pengguna, nama_lengkap, username, role_akses, auth_id, is_deleted";
+  "id_pengguna, nama_lengkap, username, email, role_akses, auth_id, is_deleted";
 
 function isMissingApprovalColumn(error) {
   const message = String(error?.message || "").toLowerCase();
@@ -202,7 +202,7 @@ export default function PenggunaPage() {
     try {
       const { error: updateError } = await supabase
         .from("pengguna")
-        .update({ is_disetujui: true })
+        .update({ is_disetujui: true, role_akses: row.role_akses || "Kasir" })
         .eq("id_pengguna", row.id_pengguna);
       if (updateError) throw updateError;
       await load();
@@ -316,7 +316,7 @@ export default function PenggunaPage() {
                     )}
                   </div>
                   <div className="flex w-full shrink-0 items-center justify-between gap-2 sm:w-auto sm:flex-col sm:items-end">
-                    <Badge tone={row.role_akses === "Admin" ? "green" : row.role_akses === "Owner" ? "yellow" : "blue"} dot={false}>
+                    <Badge tone={row.role_akses === "Owner" ? "yellow" : "blue"} dot={false}>
                       {row.role_akses || "Kasir"}
                     </Badge>
                     <div className="flex gap-1">

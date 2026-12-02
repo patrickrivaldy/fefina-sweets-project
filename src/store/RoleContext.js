@@ -16,13 +16,12 @@ const RoleContext = createContext({
 });
 
 export const MENU_PER_ROLE = {
-  Admin: null,
-  Owner: ["/", "/produk", "/pengeluaran", "/catat-pengeluaran", "/transaksi", "/laporan", "/pengaturan"],
+  Owner: null,
   Kasir: ["/kasir", "/stok", "/transaksi", "/pengaturan"],
 };
 
 export function bolehBuka(role, href) {
-  if (role === "Admin") return true;
+  if (role === "Owner") return true;
   const daftar = MENU_PER_ROLE[role];
   if (!Array.isArray(daftar)) return false;
   return daftar.includes(href);
@@ -38,13 +37,27 @@ export function RoleProvider({ children }) {
 
     try {
       const {
+        data: { session },
+      } = await supabase.auth.getSession();
+
+      if (!session) {
+        setRole(null);
+        setPengguna(null);
+
+        return {
+          status: "unauthenticated",
+          role: null,
+          pengguna: null,
+          error: "",
+        };
+      }
+
+      const {
         data: { user },
         error: authError,
       } = await supabase.auth.getUser();
 
-      if (authError) throw authError;
-
-      if (!user) {
+      if (authError || !user) {
         setRole(null);
         setPengguna(null);
 
@@ -58,7 +71,7 @@ export function RoleProvider({ children }) {
 
       const { data, error: profileError } = await supabase
         .from("pengguna")
-        .select("id_pengguna, nama_lengkap, username, role_akses")
+        .select("id_pengguna, nama_lengkap, username, role_akses, is_disetujui")
         .eq("auth_id", user.id)
         .eq("is_deleted", false)
         .maybeSingle();
@@ -73,6 +86,18 @@ export function RoleProvider({ children }) {
           status: "unlinked",
           role: null,
           pengguna: null,
+          error: "",
+        };
+      }
+
+      if (data.is_disetujui !== true) {
+        setPengguna(data);
+        setRole(null);
+
+        return {
+          status: "pending_approval",
+          role: null,
+          pengguna: data,
           error: "",
         };
       }
@@ -110,7 +135,7 @@ export function RoleProvider({ children }) {
         status: "error",
         role: null,
         pengguna: null,
-        error: "Profil pengguna tidak dapat diverifikasi. Periksa koneksi atau hubungi Admin.",
+        error: "Profil pengguna tidak dapat diverifikasi. Periksa koneksi atau hubungi Owner.",
       };
     } finally {
       setLoading(false);

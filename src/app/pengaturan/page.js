@@ -29,12 +29,12 @@ export default function PengaturanPage() {
           <h2 className="mt-3 break-words text-lg font-extrabold tracking-tight">{pengguna?.nama_lengkap || "Pengguna Toko"}</h2>
           <p className="text-[13px] text-slate-500 [overflow-wrap:anywhere]">{pengguna ? `@${pengguna.username}` : "Belum ditautkan ke data staf"}</p>
           <div className="mt-2 flex justify-center">
-            <Badge tone={role === "Admin" ? "green" : role === "Owner" ? "yellow" : "blue"} dot={false}>{role}</Badge>
+            <Badge tone={role === "Owner" ? "yellow" : "blue"} dot={false}>{role}</Badge>
           </div>
           {!pengguna && (
             <p className="mx-auto mt-3 max-w-sm text-xs leading-relaxed text-amber-700">
               Akun loginmu belum tertaut ke data staf sehingga akses modul dibatasi.
-              Minta Admin menautkan Auth ID-mu melalui menu Pengguna.
+              Minta Owner menautkan Auth ID-mu melalui menu Pengguna.
             </p>
           )}
           <button type="button" onClick={logout} className="mx-auto mt-5 flex h-12 items-center gap-2 rounded-xl bg-red-500 px-6 text-sm font-bold text-white hover:bg-red-600">

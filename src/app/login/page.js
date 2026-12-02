@@ -1,10 +1,19 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/config/supabase";
 import { useRole } from "@/store/RoleContext";
 import { Store, Mail, LockKeyhole, Eye, EyeOff, ArrowRight, ShoppingCart, Wallet, ChartColumn } from "lucide-react";
+
+const ACCESS_MESSAGES = {
+  unlinked: "Akun berhasil login, tetapi belum tertaut ke data staf. Hubungi Owner untuk menautkan Auth ID.",
+  pending_approval: "Akun belum disetujui Owner. Silakan hubungi Owner Fefina Sweets.",
+  invalid_role: "Peran akun belum valid. Hubungi Owner untuk memperbaiki pengaturan pengguna.",
+  error: "Profil akun belum dapat diverifikasi. Coba lagi beberapa saat.",
+  unauthenticated: "Sesi login tidak dapat diverifikasi. Silakan coba lagi.",
+};
 
 export default function LoginPage() {
   const router = useRouter();
@@ -30,7 +39,12 @@ export default function LoginPage() {
 
         const access = await refresh();
         if (!mounted) return;
-        const destination = access.status === "active" && access.role === "Kasir" ? "/kasir" : "/";
+        if (access.status !== "active") {
+          await supabase.auth.signOut({ scope: "local" });
+          setError(ACCESS_MESSAGES[access.status] || ACCESS_MESSAGES.error);
+          return;
+        }
+        const destination = access.role === "Kasir" ? "/kasir" : "/";
         router.replace(destination);
         router.refresh();
       } catch {
@@ -54,7 +68,14 @@ export default function LoginPage() {
         password,
       });
       if (error) {
-        setError("Email atau password salah. Coba lagi.");
+        const msg = String(error?.message || "");
+        if (/not confirmed|unconfirmed/i.test(msg)) {
+          setError("Email belum dikonfirmasi. Cek inbox (atau spam) untuk konfirmasi, lalu coba masuk lagi.");
+        } else if (/invalid|credential|password|user/i.test(msg)) {
+          setError("Email atau password salah. Coba lagi.");
+        } else {
+          setError(msg);
+        }
         setLoading(false);
         return;
       }
@@ -67,14 +88,7 @@ export default function LoginPage() {
       const access = await refresh();
       if (access.status !== "active") {
         await supabase.auth.signOut({ scope: "local" });
-        const accessMessages = {
-          unlinked: "Akun berhasil login, tetapi belum tertaut ke data staf. Hubungi Admin untuk menautkan Auth ID.",
-          pending_approval: "Akun belum disetujui Admin. Silakan hubungi Admin Fefina Sweets.",
-          invalid_role: "Peran akun belum valid. Hubungi Admin untuk memperbaiki pengaturan pengguna.",
-          error: access.error || "Profil akun belum dapat diverifikasi. Coba lagi beberapa saat.",
-          unauthenticated: "Sesi login tidak dapat diverifikasi. Silakan coba lagi.",
-        };
-        setError(accessMessages[access.status] || "Akun belum memiliki akses ke aplikasi.");
+        setError(ACCESS_MESSAGES[access.status] || ACCESS_MESSAGES.error);
         setLoading(false);
         return;
       }
@@ -160,6 +174,11 @@ export default function LoginPage() {
                 <button type="submit" disabled={loading} className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-emerald-700 text-sm font-bold text-white hover:bg-emerald-800 disabled:opacity-60">
                   {loading ? "Masuk…" : <>Masuk <ArrowRight size={16} strokeWidth={2.5} /></>}
                 </button>
+
+                <p className="text-center text-[13px] text-slate-500">
+                  Belum punya akun?{" "}
+                  <Link href="/register" className="font-bold text-emerald-700 hover:underline">Daftar</Link>
+                </p>
 
                 <div className="text-center">
                   {!lupa ? (

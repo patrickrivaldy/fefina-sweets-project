@@ -287,7 +287,7 @@ export default function CartPanel({ onPaid }) {
           header.metode_pembayaran === metodePembayaran;
 
         if (!headerCocok) {
-          throw new Error("ID transaksi sudah digunakan untuk data pembayaran berbeda. Hentikan proses dan hubungi Admin.");
+          throw new Error("ID transaksi sudah digunakan untuk data pembayaran berbeda. Hentikan proses dan hubungi Owner.");
         }
       } else {
         const { error: insertHeaderError } = await supabase
@@ -324,7 +324,7 @@ export default function CartPanel({ onPaid }) {
             header.metode_pembayaran === metodePembayaran;
 
           if (!headerCocok) {
-            throw new Error("ID transaksi sudah digunakan untuk data pembayaran berbeda. Hentikan proses dan hubungi Admin.");
+            throw new Error("ID transaksi sudah digunakan untuk data pembayaran berbeda. Hentikan proses dan hubungi Owner.");
           }
         }
       }
@@ -341,7 +341,7 @@ export default function CartPanel({ onPaid }) {
       }
 
       if (existingDetails?.length && !isSameDetails(existingDetails)) {
-        throw new Error("Detail pada nota ini berbeda dari keranjang. Proses dihentikan agar stok tidak terpotong dua kali. Hubungi Admin.");
+        throw new Error("Detail pada nota ini berbeda dari keranjang. Proses dihentikan agar stok tidak terpotong dua kali. Hubungi Owner.");
       }
 
       if (!existingDetails?.length) {

@@ -34,7 +34,7 @@ export default function DashboardLayout({ children }) {
               <EmptyState
                 icon={<ShieldAlert size={24} />}
                 title="Di luar peranmu"
-                message={`Halaman ini khusus peran lain. Peranmu saat ini: ${role}. Minta Admin menautkan akunmu di menu Pengguna.`}
+                message={`Halaman ini khusus peran lain. Peranmu saat ini: ${role}. Minta Owner menautkan akunmu di menu Pengguna.`}
               />
             </div>
           ) : (

@@ -1,15 +1,15 @@
-fefina-sweets-db | wQo13n9RlXK4IYqO
-
-https://ccaqthfwhnvqacvveqpg.supabase.co
-eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNjYXF0aGZ3aG52cWFjdnZlcXBnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTE3Njg3MDcsImV4cCI6MjEwNzM0NDcwN30.43fi8BT8JfPbAt_qY4rCMQ4vZfF-75bVKYGeV68KpP4
-
--- ==============================================================================
 -- ==============================================================================
 -- ATURAN JALAN:
--- - Instalasi baru: jalankan BAGIAN 1 → 2 → 3 → 4 → 5 → 6 berurutan.
--- - Update / rerun (data TIDAK hilang): jalankan BAGIAN 3, 4, 5, 6 saja.
+-- - Instalasi baru / Reset total: jalankan BAGIAN 1 → 2 → 3 → 4 → 5 → 6 → 8 berurutan.
+-- - Update / rerun (data TIDAK hilang): jalankan BAGIAN 3, 4, 5, 6, 8 saja.
 --   JANGAN jalankan BAGIAN 1 (DROP = reset total) dan BAGIAN 2 (CREATE TABLE
 --   biasa = error bila tabel sudah ada) kecuali mau instal ulang dari nol.
+-- - BAGIAN 7: opsional, SEKALI JALAN setelah BAGIAN 5 (rapikan keterangan
+--   pengeluaran lama ID → nama produk). Aman diulang (baris yang sudah rapi
+--   tidak tersentuh lagi).
+-- - BAGIAN 8: registrasi mandiri pengguna & pembuatan akun Owner otomatis (aman di-rerun).
+-- ==============================================================================
+
 -- ==============================================================================
 -- BAGIAN 1: PENGHAPUSAN SKEMA LAMA (RESET / FRESH INSTALL)
 -- ==============================================================================
@@ -37,14 +37,17 @@ DROP TABLE IF EXISTS public.pengguna CASCADE;
 -- BAGIAN 2: PEMBUATAN STRUKTUR TABEL UTAMA (ENTERPRISE ERP STANDARDS)
 -- ==============================================================================
 
--- 1. Tabel Pengguna 
+-- 1. Tabel Pengguna (registrasi mandiri: email + is_disetujui;
+-- pendaftar baru selalu menunggu persetujuan, Owner yang meng-acc + pilih peran)
 CREATE TABLE public.pengguna (
   id_pengguna uuid NOT NULL DEFAULT gen_random_uuid(),
   auth_id uuid UNIQUE REFERENCES auth.users(id) ON DELETE SET NULL,
   nama_lengkap character varying NOT NULL,
   username character varying NOT NULL UNIQUE,
-  password text NOT NULL, 
-  role_akses character varying DEFAULT 'Kasir' CHECK (role_akses IN ('Admin', 'Kasir', 'Owner')),
+  email character varying UNIQUE,
+  password text,
+  role_akses character varying DEFAULT 'Kasir' CHECK (role_akses IN ('Owner', 'Kasir')),
+  is_disetujui boolean DEFAULT false,
   is_deleted boolean DEFAULT false, 
   CONSTRAINT pengguna_pkey PRIMARY KEY (id_pengguna)
 );
@@ -71,16 +74,7 @@ CREATE TABLE public.batch_bahan_baku (
   CONSTRAINT fk_batch_bahan FOREIGN KEY (id_bahan) REFERENCES public.bahan_baku(id_bahan) ON DELETE RESTRICT
 );
 
--- 4. Tabel Supplier Bahan Baku (Baru dari V2)
-CREATE TABLE public.supplier (
-  id_supplier uuid NOT NULL DEFAULT gen_random_uuid(),
-  nama_supplier character varying NOT NULL,
-  kontak character varying,
-  is_deleted boolean DEFAULT false,
-  CONSTRAINT supplier_pkey PRIMARY KEY (id_supplier)
-);
-
--- 5. Tabel Riwayat Beli Bahan 
+-- 4. Tabel Riwayat Beli Bahan 
 CREATE TABLE public.riwayat_beli_bahan (
   id_pembelian uuid NOT NULL DEFAULT gen_random_uuid(),
   id_bahan uuid NOT NULL,
@@ -89,14 +83,12 @@ CREATE TABLE public.riwayat_beli_bahan (
   tanggal_beli timestamp with time zone DEFAULT CURRENT_TIMESTAMP,
   tanggal_kadaluarsa date, 
   id_pengguna uuid,
-  id_supplier uuid, -- Relasi ke Supplier
   CONSTRAINT riwayat_beli_bahan_pkey PRIMARY KEY (id_pembelian),
   CONSTRAINT fk_bahan_beli FOREIGN KEY (id_bahan) REFERENCES public.bahan_baku(id_bahan) ON DELETE RESTRICT,
-  CONSTRAINT fk_pengguna_beli FOREIGN KEY (id_pengguna) REFERENCES public.pengguna(id_pengguna) ON DELETE RESTRICT,
-  CONSTRAINT fk_supplier_beli FOREIGN KEY (id_supplier) REFERENCES public.supplier(id_supplier) ON DELETE RESTRICT
+  CONSTRAINT fk_pengguna_beli FOREIGN KEY (id_pengguna) REFERENCES public.pengguna(id_pengguna) ON DELETE RESTRICT
 );
 
--- 6. Tabel Produk (Dilengkapi SKU)
+-- 5. Tabel Produk (Dilengkapi SKU)
 CREATE TABLE public.produk (
   id_produk uuid NOT NULL DEFAULT gen_random_uuid(),
   nama_produk character varying NOT NULL,
@@ -109,7 +101,7 @@ CREATE TABLE public.produk (
   CONSTRAINT produk_pkey PRIMARY KEY (id_produk)
 );
 
--- 7. Tabel Batch Produk (Kunci HPP Produksi)
+-- 6. Tabel Batch Produk (Kunci HPP Produksi)
 CREATE TABLE public.batch_produk (
   id_batch_produk uuid NOT NULL DEFAULT gen_random_uuid(),
   id_produk uuid NOT NULL,
@@ -121,7 +113,7 @@ CREATE TABLE public.batch_produk (
   CONSTRAINT fk_batch_produk FOREIGN KEY (id_produk) REFERENCES public.produk(id_produk) ON DELETE RESTRICT
 );
 
--- 8. Tabel Resep Produk
+-- 7. Tabel Resep Produk
 CREATE TABLE public.resep_produk (
   id_resep uuid NOT NULL DEFAULT gen_random_uuid(),
   id_produk uuid NOT NULL,
@@ -132,7 +124,7 @@ CREATE TABLE public.resep_produk (
   CONSTRAINT fk_resep_bahan FOREIGN KEY (id_bahan) REFERENCES public.bahan_baku(id_bahan) ON DELETE RESTRICT
 );
 
--- 9. Tabel Riwayat Produksi
+-- 8. Tabel Riwayat Produksi
 CREATE TABLE public.riwayat_produksi (
   id_produksi uuid NOT NULL DEFAULT gen_random_uuid(),
   tanggal_produksi timestamp with time zone DEFAULT CURRENT_TIMESTAMP,
@@ -145,7 +137,7 @@ CREATE TABLE public.riwayat_produksi (
   CONSTRAINT fk_produksi_pengguna FOREIGN KEY (id_pengguna) REFERENCES public.pengguna(id_pengguna) ON DELETE RESTRICT
 );
 
--- 10. Tabel Transaksi Penjualan 
+-- 9. Tabel Transaksi Penjualan 
 CREATE TABLE public.transaksi_penjualan (
   id_transaksi character varying NOT NULL, 
   tanggal_transaksi timestamp with time zone DEFAULT CURRENT_TIMESTAMP,
@@ -161,7 +153,7 @@ CREATE TABLE public.transaksi_penjualan (
   CONSTRAINT fk_transaksi_diubah FOREIGN KEY (diubah_oleh) REFERENCES public.pengguna(id_pengguna) ON DELETE RESTRICT
 );
 
--- 11. Tabel Detail Transaksi
+-- 10. Tabel Detail Transaksi
 CREATE TABLE public.detail_transaksi (
   id_detail uuid NOT NULL DEFAULT gen_random_uuid(),
   id_transaksi character varying NOT NULL,
@@ -175,7 +167,7 @@ CREATE TABLE public.detail_transaksi (
   CONSTRAINT fk_detail_produk FOREIGN KEY (id_produk) REFERENCES public.produk(id_produk) ON DELETE RESTRICT
 );
 
--- 12. Tabel Pengeluaran Toko (Dilengkapi Kategori)
+-- 11. Tabel Pengeluaran Toko (Dilengkapi Kategori)
 CREATE TABLE public.pengeluaran_toko (
   id_pengeluaran uuid NOT NULL DEFAULT gen_random_uuid(),
   tanggal timestamp with time zone DEFAULT CURRENT_TIMESTAMP,
@@ -187,7 +179,7 @@ CREATE TABLE public.pengeluaran_toko (
   CONSTRAINT fk_pengeluaran_pengguna FOREIGN KEY (id_pengguna) REFERENCES public.pengguna(id_pengguna) ON DELETE RESTRICT
 );
 
--- 13. Tabel Mitra Toko
+-- 12. Tabel Mitra Toko
 CREATE TABLE public.mitra_toko (
   id_mitra uuid NOT NULL DEFAULT gen_random_uuid(),
   nama_toko character varying NOT NULL,
@@ -199,7 +191,7 @@ CREATE TABLE public.mitra_toko (
   CONSTRAINT mitra_toko_pkey PRIMARY KEY (id_mitra)
 );
 
--- 14. Tabel Nota Konsinyasi (Dilengkapi Tanggal Jatuh Tempo)
+-- 13. Tabel Nota Konsinyasi (Dilengkapi Tanggal Jatuh Tempo)
 CREATE TABLE public.nota_konsinyasi (
   id_konsinyasi character varying NOT NULL,
   tanggal_titip timestamp with time zone DEFAULT CURRENT_TIMESTAMP,
@@ -214,7 +206,7 @@ CREATE TABLE public.nota_konsinyasi (
   CONSTRAINT fk_konsinyasi_pengguna FOREIGN KEY (id_pengguna) REFERENCES public.pengguna(id_pengguna) ON DELETE RESTRICT
 );
 
--- 15. Tabel Detail Konsinyasi
+-- 14. Tabel Detail Konsinyasi
 CREATE TABLE public.detail_konsinyasi (
   id_detail_kns uuid NOT NULL DEFAULT gen_random_uuid(),
   id_konsinyasi character varying NOT NULL,
@@ -230,7 +222,7 @@ CREATE TABLE public.detail_konsinyasi (
   CONSTRAINT cek_logika_retur_konsinyasi CHECK ((jumlah_laku + jumlah_retur_bagus + jumlah_retur_rusak) <= jumlah_titip) 
 );
 
--- 16. Tabel Pembayaran / Cicilan Konsinyasi (Baru dari V2)
+-- 15. Tabel Pembayaran / Cicilan Konsinyasi (Baru dari V2)
 CREATE TABLE public.pembayaran_konsinyasi (
   id_pembayaran uuid NOT NULL DEFAULT gen_random_uuid(),
   id_konsinyasi character varying NOT NULL,
@@ -242,7 +234,7 @@ CREATE TABLE public.pembayaran_konsinyasi (
   CONSTRAINT fk_bayar_kns_pengguna FOREIGN KEY (id_pengguna) REFERENCES public.pengguna(id_pengguna) ON DELETE RESTRICT
 );
 
--- 17. Tabel Aktivitas Konsinyasi (Log Jejak Riwayat Pengecekan)
+-- 16. Tabel Aktivitas Konsinyasi (Log Jejak Riwayat Pengecekan)
 CREATE TABLE public.aktivitas_konsinyasi (
   id_aktivitas uuid NOT NULL DEFAULT gen_random_uuid(),
   id_konsinyasi character varying NOT NULL,
@@ -255,7 +247,7 @@ CREATE TABLE public.aktivitas_konsinyasi (
   CONSTRAINT fk_aktivitas_pengguna FOREIGN KEY (id_pengguna) REFERENCES public.pengguna(id_pengguna) ON DELETE RESTRICT
 );
 
--- 18. Tabel Penyesuaian Stok (Stock Opname)
+-- 17. Tabel Penyesuaian Stok (Stock Opname)
 CREATE TABLE public.penyesuaian_stok (
   id_penyesuaian uuid NOT NULL DEFAULT gen_random_uuid(),
   tanggal timestamp with time zone DEFAULT CURRENT_TIMESTAMP,
@@ -316,6 +308,14 @@ GROUP BY p.id_produk, p.nama_produk;
 -- BAGIAN 5: TRIGGERS & OTOMATISASI (ERP STANDARDS)
 -- (BAGIAN ini aman di-rerun: fungsi pakai CREATE OR REPLACE, trigger di-DROP dulu)
 -- ==============================================================================
+DROP TRIGGER IF EXISTS trg_00_set_id_pengguna ON public.riwayat_beli_bahan;
+DROP TRIGGER IF EXISTS trg_00_set_id_pengguna ON public.riwayat_produksi;
+DROP TRIGGER IF EXISTS trg_00_set_id_pengguna ON public.transaksi_penjualan;
+DROP TRIGGER IF EXISTS trg_00_set_id_pengguna ON public.pengeluaran_toko;
+DROP TRIGGER IF EXISTS trg_00_set_id_pengguna ON public.nota_konsinyasi;
+DROP TRIGGER IF EXISTS trg_00_set_id_pengguna ON public.pembayaran_konsinyasi;
+DROP TRIGGER IF EXISTS trg_00_set_id_pengguna ON public.aktivitas_konsinyasi;
+DROP TRIGGER IF EXISTS trg_00_set_id_pengguna ON public.penyesuaian_stok;
 DROP TRIGGER IF EXISTS trg_beli_bahan_baku ON public.riwayat_beli_bahan;
 DROP TRIGGER IF EXISTS trg_proses_produksi ON public.riwayat_produksi;
 DROP TRIGGER IF EXISTS trg_set_historis ON public.detail_transaksi;
@@ -325,6 +325,44 @@ DROP TRIGGER IF EXISTS trg_potong_stok_titip ON public.detail_konsinyasi;
 DROP TRIGGER IF EXISTS trg_retur_konsinyasi ON public.nota_konsinyasi;
 DROP TRIGGER IF EXISTS trg_bayar_konsinyasi ON public.pembayaran_konsinyasi;
 DROP TRIGGER IF EXISTS trg_penyesuaian_stok ON public.penyesuaian_stok;
+
+-- Otomatisasi Pengisian id_pengguna dari Akun yang Sedang Login
+CREATE OR REPLACE FUNCTION public.current_id_pengguna()
+RETURNS uuid
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+  SELECT id_pengguna
+  FROM public.pengguna
+  WHERE auth_id = auth.uid()
+    AND is_deleted = false
+  LIMIT 1;
+$$;
+
+CREATE OR REPLACE FUNCTION public.set_default_id_pengguna()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+BEGIN
+  IF NEW.id_pengguna IS NULL THEN
+    NEW.id_pengguna := public.current_id_pengguna();
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+CREATE TRIGGER trg_00_set_id_pengguna BEFORE INSERT ON public.riwayat_beli_bahan FOR EACH ROW EXECUTE FUNCTION public.set_default_id_pengguna();
+CREATE TRIGGER trg_00_set_id_pengguna BEFORE INSERT ON public.riwayat_produksi FOR EACH ROW EXECUTE FUNCTION public.set_default_id_pengguna();
+CREATE TRIGGER trg_00_set_id_pengguna BEFORE INSERT ON public.transaksi_penjualan FOR EACH ROW EXECUTE FUNCTION public.set_default_id_pengguna();
+CREATE TRIGGER trg_00_set_id_pengguna BEFORE INSERT ON public.pengeluaran_toko FOR EACH ROW EXECUTE FUNCTION public.set_default_id_pengguna();
+CREATE TRIGGER trg_00_set_id_pengguna BEFORE INSERT ON public.nota_konsinyasi FOR EACH ROW EXECUTE FUNCTION public.set_default_id_pengguna();
+CREATE TRIGGER trg_00_set_id_pengguna BEFORE INSERT ON public.pembayaran_konsinyasi FOR EACH ROW EXECUTE FUNCTION public.set_default_id_pengguna();
+CREATE TRIGGER trg_00_set_id_pengguna BEFORE INSERT ON public.aktivitas_konsinyasi FOR EACH ROW EXECUTE FUNCTION public.set_default_id_pengguna();
+CREATE TRIGGER trg_00_set_id_pengguna BEFORE INSERT ON public.penyesuaian_stok FOR EACH ROW EXECUTE FUNCTION public.set_default_id_pengguna();
 
 -- A. WAC Cerdas Pembelian (Bayar Hutang Minus Stok)
 CREATE OR REPLACE FUNCTION proses_beli_bahan_baku() RETURNS TRIGGER AS $$
@@ -529,30 +567,45 @@ $$ LANGUAGE plpgsql;
 CREATE TRIGGER trg_potong_stok_titip AFTER INSERT ON public.detail_konsinyasi FOR EACH ROW EXECUTE FUNCTION potong_stok_titip();
 
 
--- G. Retur Konsinyasi
+-- G. Retur Konsinyasi (saat nota diselesaikan)
+-- Retur bagus kembali ke stok + batch, retur rusak jadi beban, DAN sisa titipan
+-- yang belum dijelaskan (titip - laku - retur bagus - retur rusak) ikut kembali
+-- agar tidak nyangkut (mis. mitra mengembalikan semua tanpa catat rinci).
 CREATE OR REPLACE FUNCTION tarik_retur_konsinyasi() RETURNS TRIGGER AS $$
 DECLARE
   detail_rec RECORD;
   v_hpp INT;
   v_rugi INT;
+  v_sisa INT;
+  v_kembali INT;
+  v_nama TEXT;
 BEGIN
   IF NEW.status_konsinyasi = 'Selesai' AND OLD.status_konsinyasi != 'Selesai' THEN
-    FOR detail_rec IN SELECT id_produk, jumlah_retur_bagus, jumlah_retur_rusak FROM public.detail_konsinyasi WHERE id_konsinyasi = NEW.id_konsinyasi
+    FOR detail_rec IN
+      SELECT id_produk, jumlah_titip, jumlah_laku, jumlah_retur_bagus, jumlah_retur_rusak
+      FROM public.detail_konsinyasi WHERE id_konsinyasi = NEW.id_konsinyasi
     LOOP
       SELECT hpp_produksi INTO v_hpp FROM public.batch_produk WHERE id_produk = detail_rec.id_produk AND stok_sisa > 0 ORDER BY tanggal_kadaluarsa ASC NULLS FIRST, tanggal_produksi ASC LIMIT 1;
       IF v_hpp IS NULL THEN SELECT modal_hpp_aktual INTO v_hpp FROM public.view_modal_produk WHERE id_produk = detail_rec.id_produk; END IF;
+      SELECT nama_produk INTO v_nama FROM public.produk WHERE id_produk = detail_rec.id_produk;
       
-      IF detail_rec.jumlah_retur_bagus > 0 THEN
-        UPDATE public.produk SET stok = stok + detail_rec.jumlah_retur_bagus WHERE id_produk = detail_rec.id_produk;
+      -- sisa titipan yang belum dijelaskan ikut kembali ke stok
+      v_sisa := COALESCE(detail_rec.jumlah_titip, 0) - COALESCE(detail_rec.jumlah_laku, 0)
+              - COALESCE(detail_rec.jumlah_retur_bagus, 0) - COALESCE(detail_rec.jumlah_retur_rusak, 0);
+      IF v_sisa < 0 THEN v_sisa := 0; END IF;
+      v_kembali := COALESCE(detail_rec.jumlah_retur_bagus, 0) + v_sisa;
+
+      IF v_kembali > 0 THEN
+        UPDATE public.produk SET stok = stok + v_kembali WHERE id_produk = detail_rec.id_produk;
         INSERT INTO public.batch_produk (id_produk, stok_sisa, hpp_produksi, tanggal_kadaluarsa) 
-        VALUES (detail_rec.id_produk, detail_rec.jumlah_retur_bagus, COALESCE(v_hpp,0), NULL);
+        VALUES (detail_rec.id_produk, v_kembali, COALESCE(v_hpp,0), NULL);
       END IF;
 
       IF detail_rec.jumlah_retur_rusak > 0 THEN
         v_rugi := detail_rec.jumlah_retur_rusak * COALESCE(v_hpp, 0);
         IF v_rugi > 0 THEN
           INSERT INTO public.pengeluaran_toko (keterangan, nominal, id_pengguna, kategori)
-          VALUES ('Rugi Konsinyasi Rusak (' || detail_rec.jumlah_retur_rusak || ' pcs) - ID: ' || detail_rec.id_produk, v_rugi, NEW.id_pengguna, 'Kerugian / Rusak');
+          VALUES ('Rugi Konsinyasi Rusak (' || detail_rec.jumlah_retur_rusak || ' pcs) - ' || COALESCE(v_nama, detail_rec.id_produk::text), v_rugi, NEW.id_pengguna, 'Kerugian / Rusak');
         END IF;
       END IF;
     END LOOP;
@@ -588,6 +641,7 @@ DECLARE
   v_hpp INT;
   v_sisa_potong INT;
   v_kat TEXT;
+  v_nama TEXT;
   batch_rec RECORD;
 BEGIN
   SELECT stok INTO NEW.stok_sistem FROM public.produk WHERE id_produk = NEW.id_produk;
@@ -599,6 +653,7 @@ BEGIN
     SELECT hpp_produksi INTO v_hpp FROM public.batch_produk WHERE id_produk = NEW.id_produk AND stok_sisa > 0 ORDER BY tanggal_kadaluarsa ASC NULLS FIRST, tanggal_produksi ASC LIMIT 1;
     IF v_hpp IS NULL THEN SELECT modal_hpp_aktual INTO v_hpp FROM public.view_modal_produk WHERE id_produk = NEW.id_produk; END IF;
     
+    SELECT nama_produk INTO v_nama FROM public.produk WHERE id_produk = NEW.id_produk;
     v_rugi := v_sisa_potong * COALESCE(v_hpp, 0);
     IF v_rugi > 0 THEN
       -- Kategori mengikuti awalan keterangan dari aplikasi (Rusak:/Kadaluarsa:),
@@ -609,7 +664,7 @@ BEGIN
         v_kat := 'Stock Opname / Hilang';
       END IF;
       INSERT INTO public.pengeluaran_toko (keterangan, nominal, id_pengguna, kategori)
-      VALUES ('Opname/Hilang (' || v_sisa_potong || ' pcs) - ' || NEW.keterangan || ' - ID: ' || NEW.id_produk, v_rugi, NEW.id_pengguna, v_kat);
+      VALUES ('Opname/Hilang (' || v_sisa_potong || ' pcs) - ' || NEW.keterangan || ' - ' || COALESCE(v_nama, NEW.id_produk::text), v_rugi, NEW.id_pengguna, v_kat);
     END IF;
 
     FOR batch_rec IN SELECT id_batch_produk, stok_sisa FROM public.batch_produk WHERE id_produk = NEW.id_produk AND stok_sisa > 0 ORDER BY tanggal_kadaluarsa ASC NULLS FIRST, tanggal_produksi ASC FOR UPDATE
@@ -639,9 +694,10 @@ CREATE TRIGGER trg_penyesuaian_stok BEFORE INSERT ON public.penyesuaian_stok FOR
 -- (BAGIAN ini aman di-rerun: policy lama di-DROP dulu)
 -- ==============================================================================
 DROP POLICY IF EXISTS "Akses Khusus Login" ON public.pengguna;
+DROP POLICY IF EXISTS "Baca profil pengguna" ON public.pengguna;
+DROP POLICY IF EXISTS "Kelola pengguna khusus Owner" ON public.pengguna;
 DROP POLICY IF EXISTS "Akses Khusus Login" ON public.bahan_baku;
 DROP POLICY IF EXISTS "Akses Khusus Login" ON public.batch_bahan_baku;
-DROP POLICY IF EXISTS "Akses Khusus Login" ON public.supplier;
 DROP POLICY IF EXISTS "Akses Khusus Login" ON public.riwayat_beli_bahan;
 DROP POLICY IF EXISTS "Akses Khusus Login" ON public.produk;
 DROP POLICY IF EXISTS "Akses Khusus Login" ON public.batch_produk;
@@ -659,10 +715,10 @@ DROP POLICY IF EXISTS "Akses Khusus Login" ON public.penyesuaian_stok;
 DROP POLICY IF EXISTS "Foto publik bisa dibaca" ON storage.objects;
 DROP POLICY IF EXISTS "Login bisa upload foto" ON storage.objects;
 DROP POLICY IF EXISTS "Login bisa hapus foto" ON storage.objects;
+
 ALTER TABLE public.pengguna ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.bahan_baku ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.batch_bahan_baku ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.supplier ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.riwayat_beli_bahan ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.produk ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.batch_produk ENABLE ROW LEVEL SECURITY;
@@ -678,10 +734,26 @@ ALTER TABLE public.pembayaran_konsinyasi ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.aktivitas_konsinyasi ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.penyesuaian_stok ENABLE ROW LEVEL SECURITY;
 
-CREATE POLICY "Akses Khusus Login" ON public.pengguna FOR ALL TO authenticated USING (true) WITH CHECK (true);
+CREATE OR REPLACE FUNCTION public.is_approved_owner()
+RETURNS boolean
+LANGUAGE sql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+  SELECT EXISTS (
+    SELECT 1
+    FROM public.pengguna
+    WHERE auth_id = auth.uid()
+      AND role_akses = 'Owner'
+      AND is_disetujui = true
+      AND is_deleted = false
+  );
+$$;
+
+CREATE POLICY "Baca profil pengguna" ON public.pengguna FOR SELECT TO authenticated USING (true);
+CREATE POLICY "Kelola pengguna khusus Owner" ON public.pengguna FOR ALL TO authenticated USING (public.is_approved_owner()) WITH CHECK (public.is_approved_owner());
 CREATE POLICY "Akses Khusus Login" ON public.bahan_baku FOR ALL TO authenticated USING (true) WITH CHECK (true);
 CREATE POLICY "Akses Khusus Login" ON public.batch_bahan_baku FOR ALL TO authenticated USING (true) WITH CHECK (true);
-CREATE POLICY "Akses Khusus Login" ON public.supplier FOR ALL TO authenticated USING (true) WITH CHECK (true);
 CREATE POLICY "Akses Khusus Login" ON public.riwayat_beli_bahan FOR ALL TO authenticated USING (true) WITH CHECK (true);
 CREATE POLICY "Akses Khusus Login" ON public.produk FOR ALL TO authenticated USING (true) WITH CHECK (true);
 CREATE POLICY "Akses Khusus Login" ON public.batch_produk FOR ALL TO authenticated USING (true) WITH CHECK (true);
@@ -710,3 +782,181 @@ ON storage.objects FOR INSERT TO authenticated WITH CHECK (bucket_id = 'foto-pro
 
 CREATE POLICY "Login bisa hapus foto"
 ON storage.objects FOR DELETE TO authenticated USING (bucket_id = 'foto-produk');
+
+
+-- ==============================================================================
+-- BAGIAN 7 (opsional, SEKALI JALAN setelah BAGIAN 5 — aman diulang):
+-- Ganti ID produk di keterangan pengeluaran LAMA menjadi nama produk agar
+-- mudah dibaca. Hanya menyentuh baris yang masih berformat "... - ID: <uuid>".
+-- ==============================================================================
+UPDATE public.pengeluaran_toko p
+SET keterangan = regexp_replace(
+  p.keterangan,
+  ' - ID: [0-9a-fA-F-]{36}$',
+  ' - ' || pr.nama_produk
+)
+FROM public.produk pr
+WHERE p.keterangan ~ ' - ID: [0-9a-fA-F-]{36}$'
+  AND pr.id_produk = (regexp_match(p.keterangan, ' - ID: ([0-9a-fA-F-]{36})$'))[1]::uuid;
+
+
+-- ==============================================================================
+-- BAGIAN 8: REGISTRASI MANDIRI PENGGUNA & AKUN OWNER OTOMATIS (aman di-rerun)
+-- Akun awal Owner otomatis dibuat di auth.users, auth.identities, & public.pengguna:
+--   Email    : owner@fefina.com
+--   Password : 123456
+-- ==============================================================================
+CREATE EXTENSION IF NOT EXISTS pgcrypto WITH SCHEMA extensions;
+
+ALTER TABLE public.pengguna ADD COLUMN IF NOT EXISTS email character varying UNIQUE;
+ALTER TABLE public.pengguna ADD COLUMN IF NOT EXISTS is_disetujui boolean DEFAULT false;
+ALTER TABLE public.pengguna ALTER COLUMN is_disetujui SET DEFAULT false;
+ALTER TABLE public.pengguna ALTER COLUMN password DROP NOT NULL;
+
+UPDATE public.pengguna SET role_akses = 'Owner' WHERE role_akses = 'Admin';
+ALTER TABLE public.pengguna DROP CONSTRAINT IF EXISTS pengguna_role_akses_check;
+ALTER TABLE public.pengguna ADD CONSTRAINT pengguna_role_akses_check CHECK (role_akses IN ('Owner', 'Kasir'));
+
+-- Bersihkan password plaintext lama (login resmi via Supabase Auth yang ter-hash)
+UPDATE public.pengguna SET password = NULL WHERE password IS NOT NULL;
+DROP POLICY IF EXISTS "Registrasi mandiri" ON public.pengguna;
+
+CREATE OR REPLACE FUNCTION public.handle_new_auth_user()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_nama text;
+  v_username text;
+  v_role text;
+  v_disetujui boolean;
+BEGIN
+  v_nama := COALESCE(NULLIF(TRIM(NEW.raw_user_meta_data->>'nama_lengkap'), ''), SPLIT_PART(NEW.email, '@', 1));
+  v_username := COALESCE(
+    NULLIF(TRIM(NEW.raw_user_meta_data->>'username'), ''),
+    REGEXP_REPLACE(SPLIT_PART(NEW.email, '@', 1), '[^a-zA-Z0-9_.]', '', 'g') || '_' || SUBSTRING(NEW.id::text, 1, 4)
+  );
+
+  IF LOWER(NEW.email) = 'owner@fefina.com' THEN
+    v_role := 'Owner';
+    v_disetujui := true;
+  ELSE
+    v_role := 'Kasir';
+    v_disetujui := false;
+  END IF;
+
+  INSERT INTO public.pengguna (auth_id, nama_lengkap, username, email, role_akses, is_disetujui, is_deleted)
+  VALUES (NEW.id, v_nama, v_username, NEW.email, v_role, v_disetujui, false)
+  ON CONFLICT (email) DO UPDATE
+    SET auth_id = EXCLUDED.auth_id,
+        role_akses = EXCLUDED.role_akses,
+        is_disetujui = EXCLUDED.is_disetujui,
+        is_deleted = false;
+
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS on_auth_user_created ON auth.users;
+CREATE TRIGGER on_auth_user_created
+  AFTER INSERT ON auth.users
+  FOR EACH ROW
+  EXECUTE FUNCTION public.handle_new_auth_user();
+
+-- Buat / sinkronkan akun Owner otomatis ke Supabase Auth & tabel pengguna
+DO $$
+DECLARE
+  v_owner_uid uuid;
+BEGIN
+  SET search_path = public, auth, extensions;
+
+  SELECT id INTO v_owner_uid
+  FROM auth.users
+  WHERE LOWER(email) = 'owner@fefina.com'
+  LIMIT 1;
+
+  IF v_owner_uid IS NULL THEN
+    v_owner_uid := gen_random_uuid();
+
+    INSERT INTO auth.users (
+      instance_id,
+      id,
+      aud,
+      role,
+      email,
+      encrypted_password,
+      email_confirmed_at,
+      confirmation_token,
+      recovery_token,
+      email_change_token_new,
+      email_change,
+      raw_app_meta_data,
+      raw_user_meta_data,
+      created_at,
+      updated_at
+    )
+    VALUES (
+      '00000000-0000-0000-0000-000000000000',
+      v_owner_uid,
+      'authenticated',
+      'authenticated',
+      'owner@fefina.com',
+      crypt('123456', gen_salt('bf')),
+      now(),
+      '',
+      '',
+      '',
+      '',
+      '{"provider":"email","providers":["email"]}'::jsonb,
+      '{"nama_lengkap":"Owner","username":"owner"}'::jsonb,
+      now(),
+      now()
+    );
+  ELSE
+    UPDATE auth.users
+    SET encrypted_password = crypt('123456', gen_salt('bf')),
+        email_confirmed_at = COALESCE(email_confirmed_at, now()),
+        raw_user_meta_data = COALESCE(raw_user_meta_data, '{}'::jsonb) || '{"nama_lengkap":"Owner","username":"owner"}'::jsonb,
+        updated_at = now()
+    WHERE id = v_owner_uid;
+  END IF;
+
+  INSERT INTO auth.identities (
+    id,
+    user_id,
+    provider_id,
+    identity_data,
+    provider,
+    last_sign_in_at,
+    created_at,
+    updated_at
+  )
+  VALUES (
+    gen_random_uuid(),
+    v_owner_uid,
+    v_owner_uid::text,
+    jsonb_build_object(
+      'sub', v_owner_uid::text,
+      'email', 'owner@fefina.com',
+      'email_verified', true,
+      'phone_verified', false
+    ),
+    'email',
+    now(),
+    now(),
+    now()
+  )
+  ON CONFLICT (provider_id, provider) DO NOTHING;
+
+  INSERT INTO public.pengguna (auth_id, nama_lengkap, username, email, role_akses, is_disetujui, is_deleted)
+  VALUES (v_owner_uid, 'Owner', 'owner', 'owner@fefina.com', 'Owner', true, false)
+  ON CONFLICT (username) DO UPDATE
+    SET auth_id = EXCLUDED.auth_id,
+        email = EXCLUDED.email,
+        role_akses = 'Owner',
+        is_disetujui = true,
+        is_deleted = false;
+END;
+$$;

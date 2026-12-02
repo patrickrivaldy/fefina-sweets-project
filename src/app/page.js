@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import DashboardLayout from "@/layouts/DashboardLayout";
 import StatCard from "@/components/ui/StatCard";
 import { supabase } from "@/config/supabase";
@@ -10,6 +11,7 @@ import { STOK_KRITIS } from "@/constants/app";
 import { fetchModalMap } from "@/services/modal";
 import {
   Package,
+  Store,
   Banknote,
   Wallet,
   TrendingUp,
@@ -24,7 +26,7 @@ import {
 
 const dayKey = (d) => wibKey(d);
 
-export default function DashboardPage() {
+function DashboardPage() {
   const [loading, setLoading] = useState(true);
   const [products, setProducts] = useState([]);
   const [transactions, setTransactions] = useState([]);
@@ -379,5 +381,39 @@ export default function DashboardPage() {
         )}
       </div>
     </DashboardLayout>
+  );
+}
+
+export default function HomePage() {
+  const [session, setSession] = useState(null);
+
+  useEffect(() => {
+    const check = async () => {
+      const { data } = await supabase.auth.getSession();
+      setSession(data.session ?? null);
+    };
+    void check();
+  }, []);
+
+  if (session) return <DashboardPage />;
+
+  return (
+    <main className="flex min-h-dvh flex-col items-center justify-center bg-gradient-to-br from-emerald-950 via-emerald-900 to-emerald-700 p-6 text-center">
+      <span className="flex h-20 w-20 items-center justify-center rounded-3xl bg-white/10 shadow-2xl backdrop-blur">
+        <Store size={40} className="text-white" />
+      </span>
+      <h1 className="mt-6 text-5xl font-black tracking-tight text-white drop-shadow-lg">Fefina Sweets</h1>
+      <p className="mt-2 text-[11px] font-bold uppercase tracking-widest text-emerald-100/80">Manisan Buah Kering</p>
+      <p className="mt-3 max-w-sm text-sm font-medium text-emerald-50/80">Jualan manisan jadi gampang.</p>
+      <div className="mt-10 flex w-full max-w-sm flex-col gap-4">
+        <Link href="/login" className="flex h-14 w-full items-center justify-center rounded-2xl bg-white text-sm font-extrabold text-emerald-900 shadow-xl transition hover:bg-emerald-50">
+          Masuk
+        </Link>
+        <Link href="/register" className="flex h-14 w-full items-center justify-center rounded-2xl bg-emerald-950/60 text-sm font-extrabold text-white shadow-xl ring-1 ring-white/25 transition hover:bg-emerald-950/80">
+          Daftar
+        </Link>
+      </div>
+      <p className="mt-8 text-xs font-medium text-emerald-100/70">Masuk untuk transaksi, stok, dan laporan — atau daftar sebagai staf.</p>
+    </main>
   );
 }
