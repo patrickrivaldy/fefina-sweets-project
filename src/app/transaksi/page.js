@@ -18,7 +18,7 @@ function buildTransaksiQuery(from, to) {
   let query = supabase
     .from("transaksi_penjualan")
     .select(`id_transaksi, tanggal_transaksi, total_pembayaran, diskon, metode_pembayaran, status_transaksi,
-      detail_transaksi (jumlah_beli, subtotal, produk (nama_produk))`)
+      detail_transaksi (jumlah_beli, harga_jual_satuan, subtotal, produk (nama_produk))`)
     .order("tanggal_transaksi", { ascending: false })
     .order("id_transaksi", { ascending: false });
 
@@ -134,7 +134,7 @@ export default function TransaksiPage() {
       const { data } = await supabase
         .from("transaksi_penjualan")
         .select(`id_transaksi, tanggal_transaksi, total_pembayaran, diskon, metode_pembayaran, status_transaksi,
-          detail_transaksi (jumlah_beli, subtotal, produk (nama_produk))`)
+          detail_transaksi (jumlah_beli, harga_jual_satuan, subtotal, produk (nama_produk))`)
         .eq("id_transaksi", r.id_transaksi)
         .single();
       if (data) setRows((prev) => prev.map((x) => (x.id_transaksi === r.id_transaksi ? data : x)));
@@ -178,6 +178,7 @@ export default function TransaksiPage() {
         "Tanggal",
         "Metode Pembayaran",
         "Tipe Penjualan",
+        "Harga Satuan",
         "Jumlah Item",
         "Daftar Produk",
         "Subtotal",
@@ -203,6 +204,7 @@ export default function TransaksiPage() {
           match?.[2]?.trim() || "Tidak tercatat",
           items.reduce((sum, item) => sum + (+item.jumlah_beli || 0), 0),
           items.map((item) => `${item.produk?.nama_produk || "Produk"} x${item.jumlah_beli}`).join(" | "),
+          items.map((item) => Number(item.harga_jual_satuan) || 0).join(" | "),
           subtotal,
           biayaPlatform,
           diskonValue,
@@ -237,7 +239,7 @@ export default function TransaksiPage() {
     const items = (r.detail_transaksi || []).map((d) => ({
       nama_produk: d.produk?.nama_produk || "Produk",
       qty: +d.jumlah_beli || 0,
-      harga_jual: d.jumlah_beli > 0 ? Math.round((+d.subtotal || 0) / d.jumlah_beli) : 0,
+      harga_jual: Number(d.harga_jual_satuan) || (d.jumlah_beli > 0 ? Math.round((+d.subtotal || 0) / d.jumlah_beli) : 0),
       subtotal: +d.subtotal || 0,
     }));
     const subtotal = items.reduce((sum, item) => sum + item.subtotal, 0);

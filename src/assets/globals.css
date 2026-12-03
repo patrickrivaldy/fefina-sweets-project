@@ -144,6 +144,15 @@ input[type="number"] {
   margin: 2mm;
 }
 
+@page consignment {
+  size: A4 landscape;
+  margin: 10mm;
+}
+
+.print-only-consignment {
+  display: none;
+}
+
 @media print {
   html,
   body {
@@ -194,9 +203,7 @@ input[type="number"] {
 
   body[data-print-target="report"] #laporan-print-area {
     display: block !important;
-    position: absolute;
-    top: 0;
-    left: 0;
+    position: static;
     width: 100%;
     max-width: none;
     margin: 0;
@@ -212,6 +219,29 @@ input[type="number"] {
   }
 
   body[data-print-target="report"] #struk-area {
+    display: none !important;
+  }
+
+  body[data-print-target="consignment"] #konsinyasi-print-area,
+  body[data-print-target="consignment"] #konsinyasi-print-area * {
+    visibility: visible !important;
+  }
+
+  body[data-print-target="consignment"] #konsinyasi-print-area {
+    display: block !important;
+    position: static;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    background: #fff !important;
+    color: #000 !important;
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 8px;
+    page: consignment;
+  }
+
+  body[data-print-target="consignment"] #laporan-print-area,
+  body[data-print-target="consignment"] #struk-area {
     display: none !important;
   }
 
@@ -360,6 +390,22 @@ input[type="number"] {
   .print-report-table tr {
     break-inside: avoid;
     page-break-inside: avoid;
+  }
+
+  .print-consignment-table {
+    table-layout: fixed;
+  }
+
+  .print-consignment-table th,
+  .print-consignment-table td {
+    padding: 4px 3px;
+    overflow-wrap: anywhere;
+  }
+
+  .print-consignment-table th:nth-child(4),
+  .print-consignment-table td:nth-child(4) {
+    width: 20%;
+    text-align: left;
   }
 }
 @media (max-width: 640px) {

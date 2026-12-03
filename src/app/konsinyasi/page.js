@@ -29,6 +29,17 @@ import {
   Lightbulb,
 } from "lucide-react";
 
+function csvCell(value) {
+  return `"${String(value ?? "").replace(/"/g, '""')}"`;
+}
+
+function printWithTarget(target) {
+  document.body.dataset.printTarget = target;
+  const cleanup = () => delete document.body.dataset.printTarget;
+  window.addEventListener("afterprint", cleanup, { once: true });
+  window.print();
+}
+
 export default function KonsinyasiPage() {
   const [rows, setRows] = useState([]);
   const [resellers, setResellers] = useState([]);
@@ -557,6 +568,47 @@ export default function KonsinyasiPage() {
     return toko.includes(k) || prod.includes(k) || r.id_konsinyasi.toLowerCase().includes(k);
   });
 
+  const exportRows = filtered.map((r) => {
+    const details = r.detail_konsinyasi || [];
+    const titip = details.reduce((s, d) => s + (+d.jumlah_titip || 0), 0);
+    const lakuN = details.reduce((s, d) => s + (+d.jumlah_laku || 0), 0);
+    const returBagus = details.reduce((s, d) => s + (+d.jumlah_retur_bagus || 0), 0);
+    const returRusak = details.reduce((s, d) => s + (+d.jumlah_retur_rusak || 0), 0);
+    const sisa = Math.max(0, titip - lakuN - returBagus - returRusak);
+    const totalPenjualan = details.reduce((s, d) => s + (+d.subtotal || 0), 0);
+    return {
+      id: r.id_konsinyasi,
+      tanggal: r.tanggal_titip,
+      mitra: r.mitra_toko?.nama_toko || "-",
+      produk: details.map((d) => `${d.produk?.nama_produk || "Produk"} x${d.jumlah_titip || 0}`).join(" | "),
+      titip,
+      laku: lakuN,
+      returBagus,
+      returRusak,
+      sisa,
+      totalPenjualan,
+      komisi: 0,
+      pembayaran: dibayarOf(r.id_konsinyasi),
+      piutang: sisaOf(r),
+      status: r.status_pembayaran || "Belum Lunas",
+    };
+  });
+
+  const exportCsv = () => {
+    if (loading || !exportRows.length) return;
+    const header = ["No. Nota", "Tanggal Titip", "Mitra", "Produk", "Titip", "Terjual", "Retur Bagus", "Retur Rusak", "Sisa", "Total Penjualan", "Komisi", "Pembayaran", "Piutang", "Status Pembayaran"];
+    const data = exportRows.map((r) => [r.id, formatTanggal(r.tanggal), r.mitra, r.produk, r.titip, r.laku, r.returBagus, r.returRusak, r.sisa, r.totalPenjualan, r.komisi, r.pembayaran, r.piutang, r.status]);
+    const content = [header, ...data].map((row) => row.map(csvCell).join(";")).join("\r\n");
+    const url = URL.createObjectURL(new Blob(["\uFEFF" + content], { type: "text/csv;charset=utf-8;" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "laporan-konsinyasi.csv";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+
   const focus = rows.find((r) => r.id_konsinyasi === focusId) || filtered[0];
   const focusReseller = focus ? resellerFull.find((x) => x.id_mitra === (focus.mitra_toko?.id_mitra || focus.id_mitra)) : null;
   const focusStats = (() => {
@@ -590,8 +642,11 @@ export default function KonsinyasiPage() {
             </p>
           </div>
           <div className="flex flex-wrap gap-2 sm:shrink-0">
-            <button type="button" onClick={() => window.print()} className="flex h-12 items-center gap-2 rounded-lg bg-white px-4 text-sm font-bold text-slate-700 ring-1 ring-slate-300 hover:bg-slate-50">
-              <Download size={16} /> Rekap PDF / Excel
+            <button type="button" onClick={exportCsv} disabled={loading || !exportRows.length} className="flex h-12 items-center gap-2 rounded-lg bg-white px-4 text-sm font-bold text-slate-700 ring-1 ring-slate-300 hover:bg-slate-50 disabled:opacity-40">
+              <Download size={16} /> Excel / CSV
+            </button>
+            <button type="button" onClick={() => printWithTarget("consignment")} disabled={loading} className="flex h-12 items-center gap-2 rounded-lg bg-white px-4 text-sm font-bold text-slate-700 ring-1 ring-slate-300 hover:bg-slate-50 disabled:opacity-40">
+              <FileText size={16} /> PDF / Cetak
             </button>
             <button type="button" onClick={() => setShowAdd(true)} className="flex h-12 items-center gap-2 rounded-lg bg-emerald-700 px-4 text-sm font-bold text-white shadow-sm hover:bg-emerald-800">
               <Plus size={17} strokeWidth={2.5} /> Buat Nota Titip Baru
@@ -941,6 +996,22 @@ export default function KonsinyasiPage() {
           </div>
         )}
       </div>
+
+      <section id="konsinyasi-print-area" className="print-only-consignment">
+        <header className="print-report-header">
+          <h1>FEFINA SWEETS</h1>
+          <h2>LAPORAN KONSINYASI</h2>
+          <p>Filter: {filter} · {filterToko === "semua" ? "Semua mitra" : resellers.find((r) => r.id_mitra === filterToko)?.nama_toko || "Mitra"} · {search || "Semua data"}</p>
+          <div className="print-report-line" />
+        </header>
+        <table className="print-report-table print-consignment-table">
+          <thead><tr><th>No. Nota</th><th>Tanggal</th><th>Mitra</th><th>Produk</th><th>Titip</th><th>Terjual</th><th>Retur</th><th>Sisa</th><th>Total Penjualan</th><th>Pembayaran</th><th>Piutang</th><th>Status</th></tr></thead>
+          <tbody>
+            {exportRows.map((r) => <tr key={r.id}><td>{r.id}</td><td>{formatTanggal(r.tanggal)}</td><td>{r.mitra}</td><td>{r.produk}</td><td>{r.titip}</td><td>{r.laku}</td><td>{r.returBagus + r.returRusak}</td><td>{r.sisa}</td><td>{formatRupiah(r.totalPenjualan)}</td><td>{formatRupiah(r.pembayaran)}</td><td>{formatRupiah(r.piutang)}</td><td>{r.status}</td></tr>)}
+            {!exportRows.length && <tr><td colSpan="12" className="print-empty">Tidak ada data sesuai filter.</td></tr>}
+          </tbody>
+        </table>
+      </section>
 
       <AddKonsinyasiModal isOpen={showAdd} onClose={() => setShowAdd(false)} onSubmit={add} submitting={busy} resellers={resellers} products={products} fiturMigrasi={fiturMigrasi} />
       <EditKonsinyasiModal key={selected?.id_konsinyasi || "edit"} isOpen={showEdit} consignment={selected} onClose={() => { setShowEdit(false); setSelected(null); }} onSubmit={editSubmit} submitting={busy} resellers={resellers} products={products} fiturMigrasi={fiturMigrasi} />

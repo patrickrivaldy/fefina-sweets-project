@@ -42,7 +42,7 @@ export default function PengeluaranPage() {
     let tq = supabase
       .from("transaksi_penjualan")
       .select(`id_transaksi, tanggal_transaksi, total_pembayaran, diskon, metode_pembayaran, status_transaksi,
-        detail_transaksi (jumlah_beli, subtotal, hpp_satuan, produk (nama_produk))`)
+        detail_transaksi (jumlah_beli, harga_jual_satuan, subtotal, hpp_satuan, produk (nama_produk))`)
       .neq("status_transaksi", "Dibatalkan")
       .order("tanggal_transaksi", { ascending: true })
       .limit(500);
@@ -159,7 +159,7 @@ export default function PengeluaranPage() {
     const items = (r.detail_transaksi || []).map((d) => ({
       nama_produk: d.produk?.nama_produk || "Produk",
       qty: d.jumlah_beli,
-      harga_jual: d.jumlah_beli > 0 ? Math.round(d.subtotal / d.jumlah_beli) : 0,
+      harga_jual: Number(d.harga_jual_satuan) || (d.jumlah_beli > 0 ? Math.round(d.subtotal / d.jumlah_beli) : 0),
       subtotal: d.subtotal,
     }));
     const sub = items.reduce((s, i) => s + i.subtotal, 0);
@@ -169,7 +169,7 @@ export default function PengeluaranPage() {
       biayaPlatform: Math.max(0, (+r.total_pembayaran || 0) - sub + dis),
       tipePenjualan: "-", diskon: dis, total: +r.total_pembayaran || 0,
       metode: (r.metode_pembayaran || "").split("(")[0].trim() || "Tunai",
-      uang: +r.total_pembayaran || 0, kembalian: 0,
+      tampilkanPembayaran: false,
     };
   };
 
