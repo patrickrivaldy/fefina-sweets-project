@@ -435,7 +435,7 @@ export default function CartPanel({ onPaid }) {
           </p>
         )}
         <div className="mt-3">
-          <StrukNota data={struk} />
+           <StrukNota data={struk} id="struk-preview" />
         </div>
         <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
           <button
@@ -829,6 +829,12 @@ export default function CartPanel({ onPaid }) {
           </div>
         )}
       </div>
+
+      {struk && (
+        <div id="struk-print-source" aria-hidden="true">
+          <StrukNota data={struk} />
+        </div>
+      )}
     </>
   );
 }

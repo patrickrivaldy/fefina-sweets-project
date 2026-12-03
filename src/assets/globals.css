@@ -153,6 +153,10 @@ input[type="number"] {
   display: none;
 }
 
+#struk-print-source {
+  display: none;
+}
+
 @media print {
   html,
   body {
@@ -167,12 +171,16 @@ input[type="number"] {
   }
 
   /* Cetak struk transaksi baru atau struk lama dari pop-up riwayat. */
-  body[data-print-target="receipt"] #struk-area,
-  body[data-print-target="receipt"] #struk-area * {
+  body[data-print-target="receipt"] #struk-print-source,
+  body[data-print-target="receipt"] #struk-print-source * {
     visibility: visible !important;
   }
 
-  body[data-print-target="receipt"] #struk-area {
+  body[data-print-target="receipt"] #struk-print-source {
+    display: block !important;
+  }
+
+  body[data-print-target="receipt"] #struk-print-source #struk-area {
     display: block !important;
     position: fixed;
     top: 0;
@@ -219,6 +227,10 @@ input[type="number"] {
   }
 
   body[data-print-target="report"] #struk-area {
+    display: none !important;
+  }
+
+  body[data-print-target="receipt"] #struk-preview {
     display: none !important;
   }
 

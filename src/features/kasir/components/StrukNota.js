@@ -2,7 +2,7 @@
 
 import { formatRupiah, formatTanggal } from "@/utils/format";
 
-export default function StrukNota({ data }) {
+export default function StrukNota({ data, id = "struk-area" }) {
   if (!data) return null;
 
   const {
@@ -24,7 +24,7 @@ export default function StrukNota({ data }) {
   const dibatalkan = statusTransaksi === "Dibatalkan";
 
   return (
-    <div id="struk-area" className="bg-white text-stone-900">
+    <div id={id} className="bg-white text-stone-900">
       <div className="mx-auto max-w-[300px] border border-dashed border-stone-300 p-4">
         <div className="text-center leading-tight">
           <p className="text-base font-extrabold tracking-tight">FEFINA SWEETS</p>
