@@ -170,6 +170,17 @@ input[type="number"] {
     visibility: hidden !important;
   }
 
+  body[data-print-target="receipt"] :has(#struk-area) > :not(:has(#struk-area)) {
+    display: none !important;
+  }
+
+  body[data-print-target="receipt"] :has(#struk-area) {
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+
   /* Cetak struk transaksi baru atau struk lama dari pop-up riwayat. */
   body[data-print-target="receipt"] #struk-print-source,
   body[data-print-target="receipt"] #struk-print-source * {
@@ -178,13 +189,12 @@ input[type="number"] {
 
   body[data-print-target="receipt"] #struk-print-source {
     display: block !important;
+    position: static !important;
   }
 
   body[data-print-target="receipt"] #struk-print-source #struk-area {
     display: block !important;
-    position: fixed;
-    top: 0;
-    left: 0;
+    position: static !important;
     width: 76mm;
     max-width: 76mm;
     margin: 0;
@@ -195,6 +205,10 @@ input[type="number"] {
     font-size: 11px;
     box-sizing: border-box;
     page: receipt;
+    break-inside: avoid-page;
+    break-after: avoid-page;
+    page-break-inside: avoid;
+    page-break-after: avoid;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
