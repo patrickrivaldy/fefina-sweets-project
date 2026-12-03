@@ -270,6 +270,26 @@ input[type="number"] {
     font-family: Arial, Helvetica, sans-serif;
     font-size: 8px;
     page: consignment;
+    break-before: auto;
+    break-after: auto;
+    page-break-before: auto;
+    page-break-after: auto;
+  }
+
+  body[data-print-target="consignment"] :has(#konsinyasi-print-area) {
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+  }
+
+  body[data-print-target="consignment"] main:has(> #konsinyasi-print-area) > :not(#konsinyasi-print-area) {
+    display: none !important;
+  }
+
+  body[data-print-target="consignment"] main:has(> #konsinyasi-print-area) {
+    width: 100% !important;
+    max-width: none !important;
+    padding: 0 !important;
   }
 
   body[data-print-target="consignment"] #laporan-print-area,
