@@ -224,6 +224,26 @@ input[type="number"] {
     page: report;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
+    break-before: auto;
+    break-after: auto;
+    page-break-before: auto;
+    page-break-after: auto;
+  }
+
+  body[data-print-target="report"] :has(#laporan-print-area) {
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+  }
+
+  body[data-print-target="report"] main:has(> #laporan-print-area) > :not(#laporan-print-area) {
+    display: none !important;
+  }
+
+  body[data-print-target="report"] main:has(> #laporan-print-area) {
+    width: 100% !important;
+    max-width: none !important;
+    padding: 0 !important;
   }
 
   body[data-print-target="report"] #struk-area {
