@@ -135,7 +135,7 @@ input[type="number"] {
 ========================================= */
 
 @page report {
-  size: A4 landscape;
+  size: A4 portrait;
   margin: 12mm;
 }
 
@@ -149,7 +149,16 @@ input[type="number"] {
   margin: 10mm;
 }
 
+@page consignment-nota {
+  size: A4 portrait;
+  margin: 12mm;
+}
+
 .print-only-consignment {
+  display: none;
+}
+
+.print-only-nota {
   display: none;
 }
 
@@ -308,6 +317,51 @@ input[type="number"] {
 
   body[data-print-target="consignment"] #laporan-print-area,
   body[data-print-target="consignment"] #struk-area {
+    display: none !important;
+  }
+
+  /* Cetak / simpan PDF nota konsinyasi satu nota terpilih. */
+  body[data-print-target="consignment-nota"] #konsinyasi-nota-area,
+  body[data-print-target="consignment-nota"] #konsinyasi-nota-area * {
+    visibility: visible !important;
+  }
+
+  body[data-print-target="consignment-nota"] #konsinyasi-nota-area {
+    display: block !important;
+    position: static;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    background: #fff !important;
+    color: #000 !important;
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 10px;
+    page: consignment-nota;
+    break-before: auto;
+    break-after: auto;
+    page-break-before: auto;
+    page-break-after: auto;
+  }
+
+  body[data-print-target="consignment-nota"] :has(#konsinyasi-nota-area) {
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+  }
+
+  body[data-print-target="consignment-nota"] main:has(> #konsinyasi-nota-area) > :not(#konsinyasi-nota-area) {
+    display: none !important;
+  }
+
+  body[data-print-target="consignment-nota"] main:has(> #konsinyasi-nota-area) {
+    width: 100% !important;
+    max-width: none !important;
+    padding: 0 !important;
+  }
+
+  body[data-print-target="consignment-nota"] #konsinyasi-print-area,
+  body[data-print-target="consignment-nota"] #laporan-print-area,
+  body[data-print-target="consignment-nota"] #struk-area {
     display: none !important;
   }
 
@@ -472,6 +526,78 @@ input[type="number"] {
   .print-consignment-table td:nth-child(4) {
     width: 20%;
     text-align: left;
+  }
+
+  .print-nota-info {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 3px 22px;
+    margin-bottom: 16px;
+    border: 1px solid #bbb;
+    border-radius: 4px;
+    padding: 10px 12px;
+    font-size: 10px;
+  }
+
+  .print-nota-info div {
+    display: flex;
+    gap: 4px;
+    min-width: 0;
+  }
+
+  .print-nota-info span {
+    flex: 0 0 68px;
+    color: #444 !important;
+  }
+
+  .print-nota-info span::after {
+    content: ":";
+  }
+
+  .print-nota-info strong {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    font-weight: 700;
+  }
+
+  .print-nota-info .print-nota-info-full {
+    grid-column: 1 / -1;
+  }
+
+  .print-nota-table {
+    table-layout: fixed;
+  }
+
+  .print-nota-table th:nth-child(1),
+  .print-nota-table td:nth-child(1) {
+    width: 26%;
+    text-align: left;
+    overflow-wrap: anywhere;
+  }
+
+  .print-nota-table th:nth-child(2),
+  .print-nota-table td:nth-child(2) {
+    text-align: right;
+    white-space: normal;
+  }
+
+  .print-nota-sign {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 34px;
+    font-size: 10px;
+    text-align: center;
+  }
+
+  .print-nota-sign > div {
+    width: 190px;
+  }
+
+  .print-nota-sign-name {
+    margin-top: 38px;
+    border-top: 1px solid #000;
+    padding-top: 4px;
+    font-weight: 700;
   }
 }
 @media (max-width: 640px) {

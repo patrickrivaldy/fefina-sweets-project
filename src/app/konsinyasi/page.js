@@ -618,6 +618,12 @@ export default function KonsinyasiPage() {
     const lakuN = dets.reduce((s, d) => s + (d.jumlah_laku || 0), 0);
     return { titip, laku: lakuN, rate: titip > 0 ? Math.round((lakuN / titip) * 100) : 0, macam: dets.length };
   })();
+  const focusSisa = focus
+    ? (focus.detail_konsinyasi || []).reduce(
+        (s, d) => s + Math.max(0, (d.jumlah_titip || 0) - (d.jumlah_laku || 0) - (d.jumlah_retur_bagus || 0) - (d.jumlah_retur_rusak || 0)),
+        0
+      )
+    : 0;
 
   const belumCount = rows.filter((r) => r.status_pembayaran !== "Lunas").length;
   const lunasCount = rows.filter((r) => r.status_pembayaran === "Lunas").length;
@@ -919,8 +925,8 @@ export default function KonsinyasiPage() {
                       <button type="button" onClick={() => waInvoice(focus)} className="flex h-10 items-center justify-center gap-1.5 rounded-lg bg-emerald-700 text-xs font-bold text-white hover:bg-emerald-800">
                         <MessageCircle size={14} /> Kirim Nota WA
                       </button>
-                      <button type="button" onClick={() => window.print()} className="flex h-10 items-center justify-center gap-1.5 rounded-lg bg-[#eff4ff] text-xs font-bold text-slate-600 hover:bg-slate-200">
-                        <FileText size={14} /> Surat Jalan
+                      <button type="button" onClick={() => printWithTarget("consignment-nota")} className="flex h-10 items-center justify-center gap-1.5 rounded-lg bg-[#eff4ff] text-xs font-bold text-slate-600 hover:bg-slate-200">
+                        <FileText size={14} /> Cetak Nota
                       </button>
                     </div>
                     <div className="mt-4 border-t border-slate-100 pt-3">
@@ -1011,6 +1017,107 @@ export default function KonsinyasiPage() {
             {!exportRows.length && <tr><td colSpan="12" className="print-empty">Tidak ada data sesuai filter.</td></tr>}
           </tbody>
         </table>
+      </section>
+
+      <section id="konsinyasi-nota-area" className="print-only-nota">
+        <header className="print-report-header">
+          <h1>FEFINA SWEETS</h1>
+          <h2>NOTA KONSINYASI</h2>
+          <p>
+            {focus
+              ? `${focus.id_konsinyasi} · Titip ${formatTanggal(focus.tanggal_titip)}`
+              : "Tidak ada nota dipilih"}
+          </p>
+          <div className="print-report-line" />
+        </header>
+
+        {!focus ? (
+          <p className="print-empty">Pilih salah satu nota terlebih dahulu.</p>
+        ) : (
+          <>
+            <section className="print-nota-info">
+              <div><span>Toko</span><strong>{focus.mitra_toko?.nama_toko || "-"}</strong></div>
+              <div><span>Pemilik</span><strong>{focusReseller?.nama_pemilik || "-"}</strong></div>
+              <div><span>WhatsApp</span><strong>{focusReseller?.no_whatsapp ? `+${focusReseller.no_whatsapp}` : "-"}</strong></div>
+              <div><span>Jatuh Tempo</span><strong>{focus.jatuh_tempo ? formatTanggal(focus.jatuh_tempo) : "-"}</strong></div>
+              <div className="print-nota-info-full"><span>Alamat</span><strong>{focusReseller?.alamat || "-"}</strong></div>
+              <div className="print-nota-info-full"><span>Status</span><strong>{focus.status_pembayaran} · {focus.status_konsinyasi || "Berjalan"}</strong></div>
+            </section>
+
+            <section className="print-summary">
+              <div><span>Total Tagihan Laku</span><strong>{formatRupiah(focus.total_tagihan)}</strong></div>
+              <div><span>Sudah Dibayar</span><strong>{formatRupiah(dibayarOf(focus.id_konsinyasi))}</strong></div>
+              <div><span>Sisa Harus Bayar</span><strong>{formatRupiah(sisaOf(focus))}</strong></div>
+              <div><span>Sisa Barang di Toko</span><strong>{focusSisa} pcs</strong></div>
+            </section>
+
+            <h3 className="print-table-title">RINCIAN BARANG TITIPAN</h3>
+
+            <table className="print-report-table print-nota-table">
+              <thead>
+                <tr>
+                  <th>Produk</th>
+                  <th>Titip</th>
+                  <th>Laku</th>
+                  <th>Retur Bagus</th>
+                  <th>Retur Rusak</th>
+                  <th>Sisa di Toko</th>
+                  <th>Harga Jual</th>
+                  <th>Subtotal</th>
+                </tr>
+              </thead>
+              <tbody>
+                {(focus.detail_konsinyasi || []).map((d) => {
+                  const sisa = Math.max(0, (d.jumlah_titip || 0) - (d.jumlah_laku || 0) - (d.jumlah_retur_bagus || 0) - (d.jumlah_retur_rusak || 0));
+                  return (
+                    <tr key={d.id_detail_kns}>
+                      <td>{d.produk?.nama_produk || "-"}</td>
+                      <td>{d.jumlah_titip || 0}</td>
+                      <td>{d.jumlah_laku || 0}</td>
+                      <td>{d.jumlah_retur_bagus || 0}</td>
+                      <td>{d.jumlah_retur_rusak || 0}</td>
+                      <td>{sisa}</td>
+                      <td>{formatRupiah(d.produk?.harga_jual || 0)}</td>
+                      <td>{formatRupiah(d.subtotal || 0)}</td>
+                    </tr>
+                  );
+                })}
+                <tr className="print-total-row">
+                  <td>TOTAL</td>
+                  <td>{focusStats.titip}</td>
+                  <td>{focusStats.laku}</td>
+                  <td>{sumLines(focus, (d) => d.jumlah_retur_bagus || 0)}</td>
+                  <td>{sumLines(focus, (d) => d.jumlah_retur_rusak || 0)}</td>
+                  <td>{focusSisa}</td>
+                  <td />
+                  <td>{formatRupiah(focus.total_tagihan)}</td>
+                </tr>
+              </tbody>
+            </table>
+
+            <section className="print-report-notes">
+              <strong>Keterangan:</strong>
+              <p>Sisa barang {focusSisa} pcs masih berada di toko mitra dan tetap menjadi milik Fefina Sweets.</p>
+              <p>Nota ini hanya berlaku untuk nomor konsinyasi {focus.id_konsinyasi}.</p>
+            </section>
+
+            <section className="print-nota-sign">
+              <div>
+                <p>Mitra Toko</p>
+                <p className="print-nota-sign-name">{focus.mitra_toko?.nama_toko || "-"}</p>
+              </div>
+              <div>
+                <p>Fefina Sweets</p>
+                <p className="print-nota-sign-name">Hormat kami</p>
+              </div>
+            </section>
+          </>
+        )}
+
+        <footer className="print-report-footer">
+          <span>FEFINA SWEETS</span>
+          <span>Dicetak pada {new Date().toLocaleDateString("id-ID", { day: "2-digit", month: "long", year: "numeric" })}</span>
+        </footer>
       </section>
 
       <AddKonsinyasiModal isOpen={showAdd} onClose={() => setShowAdd(false)} onSubmit={add} submitting={busy} resellers={resellers} products={products} fiturMigrasi={fiturMigrasi} />
